@@ -67,6 +67,10 @@ gateway = [
     "sentence-transformers[image,merge]>=6.2",
     "transformers>=5.19",
 ]
+# INT8/INT4 quantization (Hugging Face BitsAndBytesConfig); no wheels for Intel macOS, Apple Silicon backend is experimental
+quant = [
+    "bitsandbytes>=0.50",
+]
 
 [tool.uv.sources]
 velari-core = { workspace = true }
