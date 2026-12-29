@@ -111,7 +111,7 @@ Each stage is verified before the next starts. Stages 1, 2 and 7 have their own 
 |---|---|---|---|
 | 1 | Package | [stage-1-scaffolding.md](stage-1-scaffolding.md) | Done: package created, wired into the workspace, shared version bootstrap from `velari-core`, no runtime extras yet |
 | 2 | Core (L0) | [stage-2-base-framework.md](stage-2-base-framework.md) | Core kernel under `core/`, built in increments. Increments 1 to 17 (done): `Harness` and `HarnessConfig`, `Candidate`, a minimal `Runner`, a minimal `Task`, a minimal `Environment`, scorers as plain functions, `Harness` as the container that chains run, score and package, `Example`, `Output`, a structured `Score`, a `Dataset`, a wired `Environment`, a `Result` summary and a skills layer (`Skill`, `SkillRegistry`, built on a new `RecordRegistry` in `velari-data`) and `TrialContext`. Then: a [simulation layer](simulation.md), metrics, record store |
-| 3 | Evaluation (L1) | not yet detailed | `evaluation/`: agent, gateway and callable candidate adapters, scorer wrappers over `ai/evals`, LLM judge, a skill adapter (exposes a catalog to an agent) and trigger scorers (did the expected skill fire); retire the stub `EvaluationHarness` |
+| 3 | Evaluation (L1) | not yet detailed | `evaluation/`: agent, gateway and callable candidate adapters, scorer wrappers over `velari_evals.metrics`, LLM judge, a skill adapter (exposes a catalog to an agent) and trigger scorers (did the expected skill fire); retire the stub `EvaluationHarness` |
 | 4 | Data science (L1) | not yet detailed | `experiment/`: `ModelDriver` candidate, partition examples, metric scorers |
 | 5 | Applied (L2) | not yet detailed | Applied harnesses, config groups under `config/harness/`, runnable examples |
 | 6 | Runtime (L3) | not yet detailed | Runtimes (extras), reporters, optional CLI; revisit the `agent-runtime` category |
@@ -125,8 +125,8 @@ Each stage is verified before the next starts. Stages 1, 2 and 7 have their own 
 | `Agent.run()` -> `AgentResponseInfo` (latency, usage, message stats) | `velari_ai/integrations/langchain/agents/agent.py`, `.../models/types.py` | Evaluation candidate (stage 3) |
 | `LLMGateway.chat()` -> `GatewayResponse` (perf, usage) | `velari_ai/infra/gateway/llm/gateway.py` | Evaluation candidate (stage 3) |
 | `ModelDriver` (seeded, `from_config`) and clustering, projection | `velari_ai/integrations/sklearn/{driver,clustering,projection}.py` | Experiment candidate (stage 4); `from_config` pattern (stage 2) |
-| `DataPartition`, `cross_val_scores`, `scorer_clustering` | `velari_ai/integrations/sklearn/{partition,scoring}.py` | Experiment examples and scorers (stage 4) |
-| Eval functions | `velari_ai/ai/evals/{scoring,heuristics,distribution}.py` | Scorer wrappers (stage 3) |
+| `DataPartition`, `cross_val_scores`, `scorer_cluster` | `velari_ai/integrations/sklearn/partition.py`, `velari_evals/integrations/sklearn/metrics/scoring.py` | Experiment examples and scorers (stage 4) |
+| Eval functions | `velari_evals/metrics/{scoring,heuristics,distribution}.py` | Scorer wrappers (stage 3) |
 | Phoenix evaluators and judge | `velari_ai/integrations/arize/evaluation.py` | Optional judge scorer (stage 3) |
 | `TracingConnector`, `TracerLike`, `SpanLike` | `velari_ai/ai/tracing/trace.py` | Connection and config for the exporters (stage 7); the two protocols are too thin to export from |
 | Phoenix connector and OpenInference spans | `velari_ai/integrations/arize/{connection,trace}.py` | `PhoenixExporter` (stage 7) |

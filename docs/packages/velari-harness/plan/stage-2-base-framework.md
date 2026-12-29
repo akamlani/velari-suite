@@ -168,7 +168,7 @@ A trial record said whether the candidate ran, not whether its output was good. 
 
 | Change | Where |
 |---|---|
-| A scorer is a plain function `fn(output, reference)` returning a number (a `bool` counts as 1.0 or 0.0); its `__name__` is the key in `scores`. The argument order matches `velari_ai.ai.evals`, so `exact_match` and `edit_distance` work unchanged. No built-in scorers | `execution/runner.py` |
+| A scorer is a plain function `fn(output, reference)` returning a number (a `bool` counts as 1.0 or 0.0); its `__name__` is the key in `scores`. The argument order matches `velari_evals.metrics`, so `exact_match` and `edit_distance` work unchanged. No built-in scorers | `execution/runner.py` |
 | `Task(..., references=())`: the expected value per input, stored as a tuple, same length as `inputs` (`ValueError` otherwise); empty means none. A stopgap until `Case` and `Dataset` | `schemas/request/task.py` |
 | `TrialRecord.scores: Dict[str, Optional[float]]`, keyed by scorer name; a scorer that raises gives `None`, not a zero | `schemas/response/record.py` |
 | `Runner.run(candidate, inputs, scorers=(), references=())` scores each `SUCCESS` trial after its teardown; a failed trial gets no scores; duplicate scorer names, scorers without references and a length mismatch raise `ValueError` | `execution/runner.py` |
@@ -268,10 +268,10 @@ A breaking change worth knowing: none; the skills layer is new.
 |---|---|
 | `ScoreSummary(mean, stderr, n, invalid)`: `n` counts the scores that have a value, `invalid` those that have none (the scorer raised); a failed trial is never scored, so it is in neither count | `schemas/response/result.py` |
 | `Result.summary: Dict[str, ScoreSummary]`, sorted by scorer name, replaces `Result.scores`; `mean` is `None` with no valid score, and `stderr` (the sample standard deviation over `sqrt(n)`) is `None` below two; computed by the shared `calc_column_stats` | `schemas/response/result.py` |
-| `calc_column_stats(df_values, column, by=None, stats=())`: a DataFrame with one row per group and one column per statistic function, named after it. Always computed: count, mean, std, sem, min, median, max, ci_low (95%) and ci_high; `stats` adds more (pandas' var, skew and kurt, and this module's n_na, spread, iqr, mad, `percentile(q)` and `pct_at(value)`). Callers pick the columns they need; `Result.summary` uses it | `velari_core/core/statistics/stats.py` |
+| `calc_column_stats(df_values, column, by=None, stats=())`: a DataFrame with one row per group and one column per statistic function, named after it. Always computed: count, mean, std, sem, min, median, max, ci_low (95%) and ci_high; `stats` adds more (pandas' var, skew and kurt, and this module's n_na, spread, iqr, mad, `percentile(q)` and `pct_at(value)`). Callers pick the columns they need; `Result.summary` uses it | `velari_evals/metrics/statistics.py` |
 | The example's scores table shows mean, stderr, n and invalid | `examples/ai/harness/core/` |
 
-Tests: `test_result.py` (mean and counts in the JSON and a round trip, the standard error, no standard error below two valid scores, no mean when every score is invalid) and `test_harness.py` read `result.summary`; `tests/core/test_stats.py` has 10 new tests for `calc_column_stats` (16 cases), checked against the standard library, pandas and the notebook's old code. The example's 0.17 standard error was checked by hand.
+Tests: `test_result.py` (mean and counts in the JSON and a round trip, the standard error, no standard error below two valid scores, no mean when every score is invalid) and `test_harness.py` read `result.summary`; `tests/evals/metrics/test_statistics.py` has 10 new tests for `calc_column_stats` (16 cases), checked against the standard library, pandas and the notebook's old code. The example's 0.17 standard error was checked by hand.
 
 Decisions: `summary` replaces `scores` instead of sitting beside it, so there is one place for scorer results; the statistics are one shared function in `velari_core`, because the notebook and the harness computed the same ones separately; the run spec (task, dataset fingerprint, candidate, base seed) is deferred, since nothing reads it until results are saved or compared.
 
@@ -379,16 +379,16 @@ One folder per concern, matching how the rest of the repo is organised (`velari_
 velari_harness/core/
 ├── errors.py         # TrialError: raised by a candidate to declare why its trial failed
 ├── schemas/          # plain data, no behavior
-│   ├── types.py          # StrEnums: Status (SUCCESS, ERROR; TIMEOUT planned), ReasonCode
+│   ├── types.py          # StrEnums: Status (SUCCESS, ERROR; TIMEOUT planned); ReasonCode moved to velari_evals/schemas/score.py
 │   ├── dataset.py        # Example, Dataset, Task (increments 4, 10, 13); ExampleView planned
 │   ├── skill.py          # Skill, SkillValidator, SkillRegistry (increment 16)
 │   ├── request/          # what a run is run under
 │   │   └── environment.py    # Environment: seed, limits, failure policy, lazy Experiment (increment 5: seed)
 │   └── response/         # what a run produces
 │       ├── result.py         # Result: what one run returned (increment 1)
-│       ├── record.py         # TrialRecord (increment 3), Output (11), Score (12), Event (17)
+│       ├── record.py         # TrialRecord (increment 3), Output (11), Event (17); Score (12) and Failure moved to velari_evals/schemas/score.py
 │       ├── output.py         # Output: value, artifacts, usage, latency (today in record.py; may split out later)
-│       └── score.py          # Score: value, passed, valid, error (today in record.py; may split out later)
+│       └── score.py          # Score: value, passed, valid, error (superseded: Score lives in velari_evals/schemas/score.py)
 ├── protocols/        # extension points that users and later layers implement
 │   ├── candidate.py        # Candidate protocol, TrialContext, CallableCandidate
 │   ├── sandbox.py        # Sandbox protocol

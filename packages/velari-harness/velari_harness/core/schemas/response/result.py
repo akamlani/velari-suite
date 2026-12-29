@@ -1,37 +1,12 @@
 import  pandas as pd
-from    typing      import Dict, List, Optional
+from    typing      import Dict, List
 from    pydantic    import BaseModel, Field, computed_field
-# velari-core
-from    velari_core.core.statistics.stats import calc_column_stats, n_na
+# velari-evals
+from    velari_evals.metrics.statistics import calc_column_stats, n_na
+from    velari_evals.schemas.score      import ScoreSummary
 # package modules
 from    .record     import TrialRecord
 from    ..types     import Status
-
-
-class ScoreSummary(BaseModel):
-    """One scorer's scores over a run: their mean and its standard error, and how many were valid or not.
-
-    Args:
-        mean (Optional[float]): Mean value over the scores that have one; `None` when there are none.
-        stderr (Optional[float]): Standard error of the mean, the sample standard deviation over `sqrt(n)`; `None` below two values.
-        n (int): How many scores have a value.
-        invalid (int): How many have none because the scorer could not judge; a failed trial is never scored, so it is in neither count.
-
-    Examples:
-        A relevance judge that scored two answers and could not judge a third:
-
-        >>> answers = Dataset("support-answers", [Example("a1", "ref1"), Example("a2", "ref2"), Example("a3", "ref3")])
-        >>> grades = {"a1": 0.5, "a2": 1.0, "a3": None}
-        >>> def relevance(output, reference):
-        ...     return Score(value=grades[output])
-        >>> result = Harness.for_task(Task("answer-quality", answers), CallableCandidate(str), scorers=[relevance]).run()
-        >>> result.summary["relevance"]
-        ScoreSummary(mean=0.75, stderr=0.25, n=2, invalid=1)
-    """
-    mean:     Optional[float]
-    stderr:   Optional[float]
-    n:        int
-    invalid:  int
 
 
 class Result(BaseModel):

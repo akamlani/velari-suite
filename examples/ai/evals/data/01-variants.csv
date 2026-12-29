@@ -1,0 +1,4 @@
+variant_id,description,is_baseline,true_mean,true_sd
+A_baseline,plain prompt,True,72,36.7
+B_cot,chain-of-thought,False,77,36.7
+C_fewshot,3 few-shot examples,False,80,36.7

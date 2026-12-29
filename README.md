@@ -37,7 +37,7 @@ project-template-velari/
 │   ├── runtime/
 │   │   ├── python.env                # Python version config
 │   │   └── runtime.env               # Package and repo config
-│   ├── services/                     # core_services.yaml, data_services.yaml
+│   ├── services/                     # core_services.yaml, data_services.yaml, vector_services.yaml
 │   ├── tracing/                      # phoenix.yaml
 │   ├── config.yaml                   # Root application config
 │   └── logging.yaml                  # Logging configuration
@@ -55,24 +55,29 @@ project-template-velari/
 │   ├── ai/                           # integrations/ (agno, jinja, langchain, tavily), mcp/, providers/
 │   ├── core/                         # Mirrors velari-core
 │   ├── data/                         # Mirrors velari-data
+│   ├── evals/                        # Mirrors velari-ai-evals
 │   └── harness/                      # Mirrors velari-harness
 ├── packages/                         # uv workspace member packages
 │   ├── velari-core/                  # velari-core package
 │   │   ├── pyproject.toml            # Package metadata and dependencies
 │   │   └── velari_core/
-│   │       ├── core/                 # experiment.py, types.py, I/O, perf, services, statistics, transforms, utils
+│   │       ├── core/                 # experiment.py, types.py, I/O, perf (profile_system, profile_memory), services, transforms, utils
 │   │       └── integrations/         # fastapi, pydantic
 │   ├── velari-data/                  # velari-data package (depends on velari-core)
 │   │   ├── pyproject.toml            # Package metadata and dependencies
 │   │   └── velari_data/
 │   │       └── integrations/         # mongo
-│   ├── velari-ai/                    # velari-ai package (depends on velari-core)
+│   ├── velari-ai/                    # velari-ai package (depends on velari-core, velari-ai-evals)
 │   │   ├── Makefile                  # Package-local automation (info/help)
 │   │   ├── pyproject.toml            # Package metadata and dependencies
 │   │   └── velari_ai/
-│   │       ├── ai/                   # evals, features, retrieval, provider.py, response.py, types.py
-│   │       └── integrations/         # agno, fastmcp, huggingface, jinja, langchain, openai, tavily
-│   └── velari-harness/               # velari-harness package (depends on velari-core, velari-ai)
+│   │       ├── ai/                   # features, retrieval, provider.py, response.py, types.py
+│   │       ├── integrations/         # agno, fastmcp, huggingface, jinja, langchain, openai, tavily
+│   │       └── services/             # svc_embed.py (sentence-transformers embedding service), client.py, schema/
+│   ├── velari-ai-evals/              # velari-ai-evals package (depends on velari-core)
+│   │   ├── pyproject.toml            # Package metadata and dependencies
+│   │   └── velari_evals/             # metrics/ (statistics, scoring, distribution, heuristics, profiler, utils), schemas/ (score, grades, cluster, types), integrations/sklearn/metrics/; evaluators/graders/ planned
+│   └── velari-harness/               # velari-harness package (depends on velari-core, velari-ai, velari-ai-evals)
 │       ├── Makefile                  # Package-local automation (info/help)
 │       ├── pyproject.toml            # Package metadata and dependencies
 │       └── velari_harness/           # Scaffold only so far (__init__.py)

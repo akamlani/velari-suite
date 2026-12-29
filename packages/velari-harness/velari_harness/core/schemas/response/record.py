@@ -1,42 +1,12 @@
 from __future__ import annotations
-from    typing       import Any, ClassVar, Dict, List, Optional, Type
+import time
+from    typing       import Any, Dict, List, Optional
 from    pydantic     import BaseModel, Field, computed_field
+# velari-evals
+from    velari_evals.schemas.score import Failure, Score
 # package modules
-from    ...errors    import TrialError
 from    ..dataset    import Example
-from    ..types      import ReasonCode, Status
-
-
-class Failure(BaseModel):
-    """The first failure in a piece of work: the `ExceptionType: message` text, and why it failed."""
-    # exception type to reason code, first match wins, so the OSError subclasses come before OSError
-    REASON_RULES: ClassVar[Dict[Type[Exception], ReasonCode]] = {
-        TimeoutError:       ReasonCode.TIMEOUT,
-        PermissionError:    ReasonCode.PERMISSION_DENIED,
-        LookupError:        ReasonCode.NOT_FOUND,
-        FileNotFoundError:  ReasonCode.NOT_FOUND,
-        ConnectionError:    ReasonCode.UNAVAILABLE,
-        OSError:            ReasonCode.UNAVAILABLE,
-        ValueError:         ReasonCode.INVALID_INPUT,
-        TypeError:          ReasonCode.INVALID_INPUT,
-    }
-
-    error:       str
-    reason_code: ReasonCode
-
-    @classmethod
-    def of(cls, exc: Exception) -> Failure:
-        """Describe `exc`; a `TrialError` declares its own reason code, anything else is matched against `REASON_RULES`.
-
-        Args:
-            exc (Exception): What a candidate, setup or teardown raised.
-
-        Returns:
-            Failure: The `ExceptionType: message` text and the reason code; `UNEXPECTED` when no rule matches.
-        """
-        reason_code = exc.reason_code if isinstance(exc, TrialError) else next(
-            (code for kind, code in cls.REASON_RULES.items() if isinstance(exc, kind)), ReasonCode.UNEXPECTED)
-        return cls(error=f"{type(exc).__name__}: {exc}", reason_code=reason_code)
+from    ..types      import Status
 
 
 class Output(BaseModel):
@@ -73,30 +43,6 @@ class Outcome(BaseModel):
         return Status.SUCCESS if self.failure is None else Status.ERROR
 
 
-class Score(BaseModel):
-    """One scorer's verdict on one output; `value` is `None` when the scorer could not judge, which is not a zero.
-
-    Args:
-        value (Optional[float]): How good the output is.
-        passed (Optional[bool]): Whether it met the scorer's threshold, if it has one.
-        label (Optional[str]): A short name for the verdict, such as `match`.
-        explanation (Optional[str]): Why the scorer gave this verdict, such as an LLM judge's reasoning.
-        failure (Optional[Failure]): Why the scorer could not judge, when it raised.
-        metadata (Dict[str, Any]): Anything else to record: the scorer's name or version, a judge model, per-part metrics.
-
-    Examples:
-        A judge's verdict on a retrieved answer, with its reasoning:
-
-        >>> Score(value=0.5, passed=False, label="partial", explanation="cites 1 of 2 sources", metadata={"judge": "relevance-v2"})
-    """
-    value:        Optional[float]    = None # how good it was
-    passed:       Optional[bool]     = None # whether it met the scorer's threshold
-    label:        Optional[str]      = None # short name for the verdict
-    explanation:  Optional[str]      = None # why it got this verdict, such as an LLM judge's reasoning
-    failure:      Optional[Failure]  = None # why the scorer could not judge, if it raised
-    metadata:     Dict[str, Any]     = Field(default_factory=dict)
-
-
 class Event(BaseModel):
     """Something a candidate recorded while a trial ran: what happened, its details and when.
 
@@ -104,6 +50,7 @@ class Event(BaseModel):
         name (str): What happened, such as `skill_triggered` or `tool_called`.
         data (Dict[str, Any]): Its details; keep to values that serialize to JSON.
         elapsed_sec (float): Seconds from the start of the trial.
+        time (float): When it happened, in seconds since the epoch; defaults to now.
 
     Examples:
         A support-routing candidate noting which rule decided a ticket:
@@ -113,6 +60,7 @@ class Event(BaseModel):
     name:         str
     data:         Dict[str, Any]  = Field(default_factory=dict)
     elapsed_sec:  float           = Field(ge=0)
+    time:         float           = Field(default_factory=time.time)
 
 
 class TrialRecord(BaseModel):

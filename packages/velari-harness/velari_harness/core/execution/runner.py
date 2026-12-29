@@ -4,11 +4,13 @@ import  time
 from    contextlib  import contextmanager
 from    pathlib     import Path
 from    typing      import Generator, Iterable, List, Optional
+# velari-evals
+from    velari_evals.schemas.score     import Failure
 # package modules
 from    ..protocols.candidate          import Candidate, TrialContext
 from    ..schemas.dataset              import Example
 from    ..schemas.request.environment  import Environment
-from    ..schemas.response.record      import Failure, Outcome, Output, TrialRecord
+from    ..schemas.response.record      import Outcome, Output, TrialRecord
 
 logger = logging.getLogger(__name__)
 

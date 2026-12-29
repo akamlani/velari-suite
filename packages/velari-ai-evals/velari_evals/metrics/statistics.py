@@ -1,14 +1,7 @@
 import  numpy as np
 import  pandas as pd
 import  scipy.stats as scs # beta, norm, lognorm, multivariate_normal
-from    typing import Any, Callable, Dict, List, Optional, Sequence, Tuple, Union
-
-calc_cosine_similarity = (
-    lambda a, b: np.dot(a, b) / (np.linalg.norm(a) * np.linalg.norm(b))
-    if np.linalg.norm(a) != 0 and np.linalg.norm(b) != 0
-    else 0.0
-)
-calc_cosine_similarity_matrix = lambda embeddings: embeddings @ embeddings.T
+from    typing import Any, Callable, List, Optional, Sequence, Tuple, Union
 
 def calc_pct_change(base_value: float, new_value: float) -> float:
     """Compute the percent change from `base_value` to `new_value`.
@@ -167,31 +160,29 @@ def calc_confidence_interval(values: Union[List[float], np.ndarray], confidence:
     return ci_lower, ci_upper
 
 
-Z_CRIT_95 = scs.norm.ppf(0.975)
-
 # Statistics for calc_column_stats: each takes one group's values (a pandas Series, NaN allowed) and returns a number,
 # and its column is named after it. pandas' own count, mean, std, sem, skew and kurt skip NaN and give NaN below their minimum size.
 def n_na(values: pd.Series) -> int:
     return int(values.isna().sum())
 
 def spread(values: pd.Series) -> float:
-    return values.max() - values.min()
+    return float(values.max() - values.min())
 
 def iqr(values: pd.Series) -> float:
-    return values.quantile(0.75) - values.quantile(0.25)
+    return float(values.quantile(0.75) - values.quantile(0.25))
 
 def mad(values: pd.Series) -> float:
-    return (values - values.median()).abs().median() / scs.norm.ppf(0.75)   # scaled to match the standard deviation
+    return float((values - values.median()).abs().median() / scs.norm.ppf(0.75))   # scaled to match the standard deviation
 
-def ci_low(values: pd.Series) -> float:
-    return values.mean() - Z_CRIT_95 * values.sem()
+def ci_low(values: pd.Series, confidence: float = 0.95) -> float:
+    return float(values.mean() - scs.norm.ppf(1 - (1 - confidence) / 2).item() * values.sem())
 
-def ci_high(values: pd.Series) -> float:
-    return values.mean() + Z_CRIT_95 * values.sem()
+def ci_high(values: pd.Series, confidence: float = 0.95) -> float:
+    return float(values.mean() + scs.norm.ppf(1 - (1 - confidence) / 2).item() * values.sem())
 
 def percentile(q: float) -> Callable[[pd.Series], float]:
     def fn(values: pd.Series) -> float:
-        return values.quantile(q / 100)
+        return float(values.quantile(q / 100))
     fn.__name__ = f"p{q:g}"
     return fn
 

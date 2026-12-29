@@ -14,13 +14,13 @@ from    omegaconf     import DictConfig
 from    rich.console  import Console
 from    rich.table    import Table
 # package modules
-from    velari_ai.ai.evals.heuristics import exact_match
+from    velari_evals.metrics.heuristics import exact_match
 from    velari_core.core import read_root_dir
 from    velari_core.core.io.partition.hydra import read_hydra
 from    velari_harness.core.execution.harness import Harness
 from    velari_harness.core.protocols.candidate import Candidate, TrialContext
 from    velari_harness.core.schemas.dataset import Dataset, Example, Task
-from    velari_harness.core.schemas.response.record import Score
+from    velari_evals.schemas.score import Score
 from    velari_harness.core.schemas.response.result import Result
 from    velari_harness.core.schemas.skill import SkillRegistry
 

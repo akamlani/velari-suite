@@ -6,10 +6,11 @@ from omegaconf import OmegaConf
 
 def _fake_create_embeddings(*, model, texts, **kwargs):
     from velari_ai.ai import types
+    from velari_ai.ai.schemas.embeddings import EmbeddingResult, EmbeddingVectors
     from velari_ai.ai.schemas.response import PerfMetrics, UsageMetrics
 
-    return types.EmbeddingResult(
-        result=types.EmbeddingVectors(embeddings=[[float(len(text)), 1.0] for text in texts]),
+    return EmbeddingResult(
+        result=EmbeddingVectors(embeddings=[[float(len(text)), 1.0] for text in texts]),
         metrics=types.ProviderMetrics(
             perf=PerfMetrics(latency_sec=0.0),
             usage=UsageMetrics(input_tokens=10, total_tokens=10),

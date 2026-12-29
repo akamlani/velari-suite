@@ -2,13 +2,15 @@ import  logging
 import  time
 from    omegaconf  import DictConfig
 from    typing     import Any, Callable, Dict, List, Optional, Self, Sequence, Union
+# velari-evals
+from    velari_evals.schemas.score     import Failure, Score
 # package modules
 from    .config                        import HarnessConfig
 from    .runner                        import Runner
 from    ..protocols.candidate          import Candidate
 from    ..schemas.dataset              import Task
 from    ..schemas.request.environment  import Environment
-from    ..schemas.response.record      import Failure, Score, TrialRecord
+from    ..schemas.response.record      import TrialRecord
 from    ..schemas.response.result      import Result
 
 logger = logging.getLogger(__name__)
@@ -50,7 +52,8 @@ class Harness(object):
         >>> result = Harness.for_task(task, BillingAgentCandidate()).run()
     """
     def __init__(self, config: HarnessConfig, task: Task, candidate: Candidate,
-                 scorers: Sequence[Callable[[Any, Any], Union[float, Score]]] = (), environment: Optional[Environment] = None) -> None:
+                 scorers: Sequence[Callable[[Any, Any], Union[float, Score]]] = (),
+                 environment: Optional[Environment] = None) -> None:
         if scorers and any(example.reference is None for example in task.dataset):
             raise ValueError(f"scorers need a reference on every example of task {task.name!r}")
         self._scorers = {getattr(scorer, "__name__", repr(scorer)): scorer for scorer in scorers}

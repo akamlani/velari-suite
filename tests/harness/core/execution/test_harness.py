@@ -2,7 +2,8 @@
 
 import pytest
 from    typing  import Dict, Optional
-from    velari_harness.core.schemas.response.record import Score, TrialRecord
+from    velari_evals.schemas.score import Score
+from    velari_harness.core.schemas.response.record import TrialRecord
 
 
 def _recording_candidate():
@@ -98,26 +99,26 @@ def test_run_raising_scorer_gives_a_score_with_its_failure_and_later_trials_stil
     assert (summary.mean, summary.n, summary.invalid) == (None, 0, 2)
 
 
-def test_run_keeps_a_score_a_scorer_returns_with_its_explanation_and_metadata():
+def test_run_keeps_a_score_a_scorer_returns_with_its_explanation_and_judge():
     from velari_harness.core.execution.harness import Harness
     from velari_harness.core.protocols.candidate import CallableCandidate
-    from velari_harness.core.schemas.response.record import Score
+    from velari_evals.schemas.score import JudgeInfo, Score
 
     def relevance(output, reference):
-        return Score(value=0.5, passed=False, label="partial", explanation="cites 1 of 2 sources", metadata={"judge": "relevance-v2"})
+        return Score(value=0.5, passed=False, label="partial", explanation="cites 1 of 2 sources", judge=JudgeInfo(model="gpt-5", prompt="relevance-v2"))
 
     task = _task("retrieval", ["a"], references=["A"])
 
     result = Harness.for_task(task, CallableCandidate(str.upper), scorers=[relevance]).run()
 
     assert result.records[0].scores["relevance"] == Score(
-        value=0.5, passed=False, label="partial", explanation="cites 1 of 2 sources", metadata={"judge": "relevance-v2"})
+        value=0.5, passed=False, label="partial", explanation="cites 1 of 2 sources", judge=JudgeInfo(model="gpt-5", prompt="relevance-v2"))
 
 
 def test_run_a_bool_score_sets_value_and_passed():
     from velari_harness.core.execution.harness import Harness
     from velari_harness.core.protocols.candidate import CallableCandidate
-    from velari_harness.core.schemas.response.record import Score
+    from velari_evals.schemas.score import Score
 
     task = _task("ticket-routing", ["a"], references=["A"])
 

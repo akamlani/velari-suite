@@ -6,7 +6,8 @@ from pydantic import ValidationError
 
 def _record(index, output=None, failure=None, scores=None, usage=None):
     from velari_harness.core.schemas.dataset import Example
-    from velari_harness.core.schemas.response.record import Outcome, Output, Score, TrialRecord
+    from velari_evals.schemas.score import Score
+    from velari_harness.core.schemas.response.record import Outcome, Output, TrialRecord
 
     outcome = Outcome(output=Output(value=output, usage=usage or {}) if output is not None else None, failure=failure, duration_sec=0.0)
     return TrialRecord(index=index, example=Example("x"), outcome=outcome, seed=index,
@@ -23,9 +24,9 @@ def test_result_negative_duration_raises_validationerror():
 def test_result_trials_count_each_status_and_are_in_the_json():
     import json
 
-    from velari_harness.core.schemas.response.record import Failure
+    from velari_evals.schemas.score import Failure
     from velari_harness.core.schemas.response.result import Result
-    from velari_harness.core.schemas.types import ReasonCode
+    from velari_evals.schemas.score import ReasonCode
 
     failure = Failure(error="ValueError: bad", reason_code=ReasonCode.INVALID_INPUT)
 
@@ -38,9 +39,9 @@ def test_result_trials_count_each_status_and_are_in_the_json():
 def test_result_usage_totals_each_key_over_the_trials_that_reported_it_and_is_in_the_json():
     import json
 
-    from velari_harness.core.schemas.response.record import Failure
+    from velari_evals.schemas.score import Failure
     from velari_harness.core.schemas.response.result import Result
-    from velari_harness.core.schemas.types import ReasonCode
+    from velari_evals.schemas.score import ReasonCode
 
     failure = Failure(error="ValueError: bad", reason_code=ReasonCode.INVALID_INPUT)
     records = [_record(0, output="A", usage={"input_tokens": 10, "output_tokens": 2}),

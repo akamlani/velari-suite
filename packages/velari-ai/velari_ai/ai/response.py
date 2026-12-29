@@ -84,17 +84,6 @@ class ResponseQueryAugmentation(BaseModel):
         description="A plausible, self-contained answer passage to embed for retrieval. None when should_augment is False.",
     )
 
-######## Retrieval Grading
-class ResponseRelevanceGrade(BaseModel):
-    """Whether a single retrieved candidate is relevant enough to help answer the query."""
-    reasoning: ResponseReasoning = Field(
-        ..., description="The reasoning behind whether the retrieved context is relevant to the query."
-    )
-    is_relevant: bool = Field(
-        description="True if the context contains information that would help answer the query; "
-        "False if it is off-topic or would not contribute to an answer."
-    )
-
 ######## Task Specification
 class ResponseClassification(BaseModel):
     reasoning: ResponseReasoning = Field(..., description="The reasoning behind the classification.")

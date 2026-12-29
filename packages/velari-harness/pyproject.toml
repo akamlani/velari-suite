@@ -9,6 +9,7 @@ license         = {text = "Apache-2.0"}
 keywords        = ["ai", "harness", "evaluation", "experiments", "incubation", "innovation"]
 dependencies    = [
     "velari-core",
+    "velari-ai-evals",
     "velari-ai",
     "velari-data",
     "pandas>=2.0",
@@ -22,9 +23,10 @@ dependencies    = [
 # `velari-harness[ray]`. The default local runner needs no extra.
 
 [tool.uv.sources]
-velari-core = { workspace = true }
-velari-ai   = { workspace = true }
-velari-data = { workspace = true }
+velari-core      = { workspace = true }
+velari-ai-evals  = { workspace = true }
+velari-ai        = { workspace = true }
+velari-data      = { workspace = true }
 
 [build-system]
 requires      = ["setuptools>=68"]

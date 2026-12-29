@@ -5,17 +5,18 @@ from    omegaconf import DictConfig
 from    pydantic  import BaseModel
 # specific modules
 from    openai import OpenAI, AsyncOpenAI
-from    velari_core.core.perf.profiler import profile_time
+from    velari_evals.metrics.profiler import profile_time
 # package modules
 from    ...ai.provider import Provider, ProviderEmbeddings
 from    ...ai import types
 from    ...ai.schemas.response import PerfMetrics, UsageMetrics
+from    ...ai.schemas.embeddings import EmbeddingResult, EmbeddingVectors
 
 
 class OpenAIClient(Provider[types.CompletionResult]):
     """Owns everything specific to the OpenAI chat-completions/embeddings SDKs — request
     building, the sync/async/streaming calls themselves, and parsing the raw SDK response
-    into a plain `types.CompletionResult`/`types.EmbeddingResult`. Callers (gateway adapters,
+    into a plain `types.CompletionResult`/`EmbeddingResult`. Callers (gateway adapters,
     `OpenAIProviderEmbeddings`) never see `openai`'s response types.
     """
     _sync_cls  = OpenAI
@@ -112,10 +113,10 @@ class OpenAIClient(Provider[types.CompletionResult]):
             yield self._to_chat_result_chunk(chunk)
 
     @profile_time(target=lambda result: result.metrics.perf)
-    def create_embeddings(self, model: str, texts: List[str], **parameters: Any) -> types.EmbeddingResult:
+    def create_embeddings(self, model: str, texts: List[str], **parameters: Any) -> EmbeddingResult:
         response = self._client.embeddings.create(model=model, input=texts, **parameters)
-        return types.EmbeddingResult(
-            result=types.EmbeddingVectors(
+        return EmbeddingResult(
+            result=EmbeddingVectors(
                 embeddings=[data.embedding for data in response.data],
                 raw=response,
             ),
