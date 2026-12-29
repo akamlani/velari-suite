@@ -1,0 +1,21 @@
+info:
+  title:       Vector Services
+  description: Embedding service serving sentence-transformers models
+  version:     0.1.0
+  docs_url:    /docs
+  redoc_url:   /redoc
+connection:
+  host:        localhost
+  port:        8002
+cors:
+  allow_origins:     ["*"]
+  allow_credentials: true
+  allow_methods:     ["*"]  # e.g., ["GET", "POST", "OPTIONS"]
+  allow_headers:     ["*"]  # e.g., ["User-Agent", "Accept", "Origin", "Content-Type", "Authorization"]
+  expose_headers:    []
+templates:
+  directory: "templates/services"
+  filename:  "index.html"
+embedding:
+  default_model:     "sentence-transformers/all-mpnet-base-v2"  # loaded at startup, never evicted
+  max_cached_models: 3                                          # cap on models loaded on demand via a request's `model`
