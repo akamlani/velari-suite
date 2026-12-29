@@ -80,8 +80,9 @@ class PolicyItem(ABC):
 
 @dataclass(kw_only=True)
 class PolicyRule(PolicyItem, Generic[PayloadT]):
-    """A single policy: `check()` finds a violation, `modify()` optionally fixes it. Which side of the
-    model call it runs on is up to `PolicyMiddleware`, not the rule.
+    """A single policy: `check()` finds a violation and `modify()` optionally fixes it.
+
+    Which side of the model call it runs on is up to `PolicyMiddleware`, not the rule.
 
     Args:
         name (str): Identifies the rule in errors and logs; defaults to the class name, for simple unnamed rules.
@@ -199,6 +200,8 @@ class PolicyRuleSet(PolicyItem):
             ...     "rules": [{"type": "disclaimer", "disclaimer": "Not financial advice."}],
             ... })
         """
+        if lists := sorted(key for key, value in entry.items() if key not in ("rules", "tags") and isinstance(value, list)):
+            raise ValueError(f"Unknown list key(s) {lists} in ruleset '{entry['ruleset']}'; rules go under rules")
         return cls(
             name=entry["ruleset"],
             rules=[PolicyRule.from_config(rule) for rule in entry.get("rules", [])],
@@ -246,6 +249,7 @@ class SensitiveDataRule(PolicyRule[GatewayPayload]):
     Works on a request or a response, whichever side `PolicyMiddleware` places it on.
 
     Violation reasons list pattern names only, never the matched values.
+    Redacting a response also sets its `raw` and `parsed` to `None`.
 
     Args:
         patterns (Dict[str, str]): Regex per data type; defaults to SSN, email, and card number.
@@ -257,12 +261,12 @@ class SensitiveDataRule(PolicyRule[GatewayPayload]):
         >>> redact_rule = SensitiveDataRule(name="pii-redaction", enforcement=Enforcement.MODIFY)
         >>> masked_rule = SensitiveDataRule(name="pii-masking",   enforcement=Enforcement.MODIFY, redaction_strategy=RedactionStrategy.MASK)
     """
-    patterns: Dict[str, str] = field(default_factory=lambda: {
+    patterns:            Dict[str, str]     = field(default_factory=lambda: {
         "ssn":   r"\b\d{3}-\d{2}-\d{4}\b",
         "email": r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+",
         "card":  r"\b(?:\d[ -]?){12,15}\d\b",
     })
-    redaction_strategy: RedactionStrategy = field(default=RedactionStrategy.REDACT)
+    redaction_strategy:  RedactionStrategy  = field(default=RedactionStrategy.REDACT)
 
     def __post_init__(self) -> None:
         super().__post_init__()
@@ -286,7 +290,10 @@ class SensitiveDataRule(PolicyRule[GatewayPayload]):
         return text
 
     def check(self, payload: GatewayPayload) -> Optional[str]:
-        texts = [message.content for message in payload.messages] if isinstance(payload, GatewayRequest) else [payload.response.message.content]
+        if isinstance(payload, GatewayRequest):
+            return self._find([message.content for message in payload.messages])
+        parsed = payload.response.parsed
+        texts  = [payload.response.message.content, *([parsed.model_dump_json()] if parsed else [])]
         return self._find(texts)
 
     def modify(self, payload: GatewayPayload) -> GatewayPayload:
@@ -295,7 +302,9 @@ class SensitiveDataRule(PolicyRule[GatewayPayload]):
                 "messages": [message.model_copy(update={"content": self._redact(message.content)}) for message in payload.messages],
             })
         message = payload.response.message.model_copy(update={"content": self._redact(payload.response.message.content)})
-        return payload.model_copy(update={"response": payload.response.model_copy(update={"message": message})})
+        # raw and parsed still hold the original values, so drop them rather than pass them on
+        response = payload.response.model_copy(update={"message": message, "raw": None, "parsed": None})
+        return payload.model_copy(update={"response": response})
 
 
 @dataclass(kw_only=True)
@@ -360,6 +369,11 @@ class PolicyConfig(ConfigBase):
     response:  List[Dict[str, Any]]  = field(default_factory=list)
     tags:      List[str]             = field(default_factory=list)
     file:      Optional[str]         = field(default=None)
+
+    def __post_init__(self) -> None:
+        # other extra keys are allowed, but an ignored list such as `rules:` would leave its rules unenforced
+        if lists := sorted(key for key, value in self.extra.items() if isinstance(value, list)):
+            raise ValueError(f"Unknown list key(s) {lists} in policy; rules go under request or response")
 
     def merge(self, overlay: Self) -> Self:
         """Layer `overlay` on top of this config: its entries are appended after this config's per side, and its `tags` win when set."""
@@ -518,7 +532,7 @@ class PolicyMiddleware(GatewayMiddleware):
         df_active = (
             self.constraints
             .query("hook == @hook")
-            .assign(active=lambda _df: _df["enforcement"].ne(Enforcement.ALLOW) & _df["tags"].map(selected))
+            .assign(active=lambda df_rows: df_rows["enforcement"].ne(Enforcement.ALLOW) & df_rows["tags"].map(selected))
             .query("active")
         )
         return reduce(enforce, df_active.to_dict(orient="records"), payload)

@@ -8,8 +8,9 @@ from    ....ai.types import ModelConfig
 
 
 class LLMGateway(object):
-    """Single entry point for provider-agnostic chat and embedding calls, returning a unified
-    `GatewayResponse`/`GatewayEmbeddingResponse`.
+    """Single entry point for provider-agnostic chat and embedding calls.
+
+    Calls return a unified `GatewayResponse`/`GatewayEmbeddingResponse`.
 
     A chat call flows: resolve the adapter from `model_config` -> each middleware's `before_model()`
     (in order) -> provider call -> each middleware's `after_model()` (in order). `stream()`/`astream()`

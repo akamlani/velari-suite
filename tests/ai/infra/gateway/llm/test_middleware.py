@@ -219,6 +219,24 @@ class TestPolicyMiddleware:
 
         assert result.messages[0].content == "Card [REDACTED:card] was declined."
 
+    @pytest.mark.parametrize("content", ["Your SSN on file is 123-45-6789.", ""])
+    def test_sensitive_data_rule_response_redaction_drops_raw_and_parsed(self, content):
+        from pydantic import BaseModel
+        from velari_ai.infra.gateway.llm.middleware.compliance import Enforcement, SensitiveDataRule
+
+        class Account(BaseModel):
+            ssn: str
+
+        policy = _policy(SensitiveDataRule(enforcement=Enforcement.MODIFY), side="response")
+        response = _make_response(content=content)
+        response.response.parsed = Account(ssn="123-45-6789")
+        response.response.raw = {"content": "123-45-6789"}
+
+        result = policy.after_model(response)
+
+        assert "123-45-6789" not in result.response.message.content
+        assert (result.response.parsed, result.response.raw) == (None, None)
+
     def test_sensitive_data_rule_mask_strategy_keeps_last_characters_visible(self):
         from velari_ai.infra.gateway.llm.middleware.compliance import Enforcement, RedactionStrategy, SensitiveDataRule
 
@@ -411,6 +429,16 @@ class TestPolicyMiddleware:
 
 
 class TestPolicyConfig:
+    @pytest.mark.parametrize("entry", [
+        {"rules": [{"type": "topic_deny", "patterns": ["x"]}]},
+        {"request": [{"ruleset": "r", "rule": [{"type": "topic_deny", "patterns": ["x"]}]}]},
+    ])
+    def test_unknown_list_key_raises_valueerror(self, entry):
+        from velari_ai.infra.gateway.llm.middleware.compliance import PolicyMiddleware
+
+        with pytest.raises(ValueError, match="Unknown"):
+            PolicyMiddleware.from_config(entry)
+
     def test_from_config_reads_declared_fields_and_keeps_unknown_in_extra(self):
         from velari_ai.infra.gateway.llm.middleware.compliance import PolicyConfig
 
