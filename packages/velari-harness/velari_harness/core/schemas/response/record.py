@@ -50,6 +50,7 @@ class Event(BaseModel):
         name (str): What happened, such as `skill_triggered` or `tool_called`.
         data (Dict[str, Any]): Its details; keep to values that serialize to JSON.
         elapsed_sec (float): Seconds from the start of the trial.
+        time (float): When it happened, in seconds since the epoch; defaults to now.
 
     Examples:
         A support-routing candidate noting which rule decided a ticket:

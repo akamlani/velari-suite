@@ -160,23 +160,23 @@ class LLMStructuredTaskNode(LLMTaskNode[StateT, ContextT], Generic[StateT, Respo
 
     Examples:
         >>> from velari_ai.integrations.langchain.prompt import PromptBuilderLangChain
-        >>> from velari_ai.ai.response import ResponseRelevanceGrade
+        >>> from velari_evals.schemas.grades import ContextRelevanceGrade
         >>> builder = PromptBuilderLangChain()
         >>> meta, prompt = builder.from_file("analysis.yaml", task_name="grade_context", prefix="analysis")
 
         >>> # standalone use — invoke_task() directly, no graph involved
-        >>> node = LLMStructuredTaskNode(prompt=prompt, prompt_meta=meta, response_schema=ResponseRelevanceGrade)
+        >>> node = LLMStructuredTaskNode(prompt=prompt, prompt_meta=meta, response_schema=ContextRelevanceGrade)
         >>> grade = node.invoke_task(query="How do I reset my password?", context="Go to Settings > Security > Reset Password.")
-        >>> grade.is_relevant
+        >>> grade.relevant
         True
 
         >>> # as a graph step — output_field set, __call__ reads query/context straight from state
         >>> grade_node = LLMStructuredTaskNode(
-        ...     prompt=prompt, prompt_meta=meta, response_schema=ResponseRelevanceGrade, output_field="grade",
+        ...     prompt=prompt, prompt_meta=meta, response_schema=ContextRelevanceGrade, output_field="grade",
         ... )
         >>> graph.add_step(name="grade_context", node=grade_node)
         >>> compiled.invoke({"query": "How do I reset my password?", "context": "..."}, config=...)
-        {'query': 'How do I reset my password?', 'context': '...', 'grade': ResponseRelevanceGrade(is_relevant=True, ...)}
+        {'query': 'How do I reset my password?', 'context': '...', 'grade': ContextRelevanceGrade(relevant=True, ...)}
     """
     def __init__(
         self,

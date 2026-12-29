@@ -37,8 +37,9 @@ class Failure(BaseModel):
 
     @classmethod
     def of(cls, exc: Exception, num_attempts: Optional[int] = None) -> Failure:
-        """Describe `exc`; an exception carrying its own `reason_code` (such as `TrialError`) keeps it, then a provider error is classified by its
-        `status_code`, anything else by `REASON_RULES`.
+        """Describe `exc` as a `Failure`, classifying why it was raised.
+
+        An exception's own `reason_code` (such as `TrialError`'s) wins, then a provider error's `status_code`, then `REASON_RULES`.
 
         Args:
             exc (Exception): What a candidate, setup or teardown raised.

@@ -55,7 +55,7 @@ def test_embed_objective_selects_encode_method(monkeypatch, objective, expected)
 def test_embed_query_falls_back_to_encode_when_method_missing(monkeypatch):
     from velari_ai.integrations.stf import client as client_module
 
-    class _LegacyTransformer:
+    class _LegacyTransformer(object):
         def __init__(self, model_name, **kwargs): ...
 
         def encode(self, texts, normalize_embeddings=True, **kwargs):

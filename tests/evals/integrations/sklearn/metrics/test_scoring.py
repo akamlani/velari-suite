@@ -1,7 +1,7 @@
 """Tests for velari_evals.integrations.sklearn.metrics.scoring."""
-from dataclasses import asdict
 import numpy as np
 import pytest
+from dataclasses import asdict
 
 
 @pytest.mark.parametrize("a, b", [
