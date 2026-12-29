@@ -15,9 +15,9 @@ Not implemented: metrics and reducers, repeated trials, a `Sandbox`, a registry 
 | Module | Responsibility |
 |---|---|
 | `__init__.py` | `__version__` (from installed metadata via `velari-core`) and the package `logger` |
-| `core/schemas/types.py` | `Status` (`SUCCESS`, `ERROR`): how a run or one trial ended; `ReasonCode` (`INVALID_INPUT`, `NOT_FOUND`, `PERMISSION_DENIED`, `TIMEOUT`, `UNAVAILABLE`, `UNEXPECTED`): why a trial failed, by cause. `core/errors.py` has `TrialError`, which a candidate raises to declare its own code |
-| `core/schemas/response/record.py` | `Output` (`value`, `usage`, `artifacts`): what a candidate may return; `Outcome` (`output`, an `Output`, `failure`, `duration_sec`, derived `status`) and `Failure(error, reason_code)` with the exception-to-reason-code rules; `Score` (`value`, `passed`, `label`, `explanation`, `failure`, `metadata`): a scorer's verdict; `Event(name, data, elapsed_sec)`: something a candidate recorded during a trial; `TrialRecord(index, example, outcome, seed, scores, events)`: what one trial produced, with the seed derived for it and the events its candidate emitted |
-| `core/schemas/response/result.py` | `Result(name, records, duration_sec)`: one record per task input in order, with computed `trials` (a count per status), `usage` and `summary` (per scorer a `ScoreSummary`: mean, standard error, valid count `n` and `invalid` count, computed with `velari_core`'s `calc_column_stats`) |
+| `core/schemas/types.py` | `Status` (`SUCCESS`, `ERROR`): how a run or one trial ended. `ReasonCode` (why a trial failed, by cause) now lives in `velari_evals/schemas/score.py`; `core/errors.py` has `TrialError`, which a candidate raises to declare its own code |
+| `core/schemas/response/record.py` | `Output` (`value`, `usage`, `artifacts`): what a candidate may return; `Outcome` (`output`, an `Output`, `failure`, `duration_sec`, derived `status`); `Event(name, data, elapsed_sec)`: something a candidate recorded during a trial; `TrialRecord(index, example, outcome, seed, scores, events)`: what one trial produced, with the seed derived for it and the events its candidate emitted. `Failure(error, reason_code)` with its exception-to-reason-code rules and `Score` (`value`, `passed`, `label`, `explanation`, `failure`, `metadata`: a scorer's verdict) live in `velari_evals/schemas/score.py` |
+| `core/schemas/response/result.py` | `Result(name, records, duration_sec)`: one record per task input in order, with computed `trials` (a count per status), `usage` and `summary` (per scorer a `ScoreSummary` from `velari_evals/schemas/score.py`: mean, standard error, valid count `n` and `invalid` count, computed with `velari_evals`' `calc_column_stats`) |
 | `core/execution/config.py` | `HarnessConfig` (`name`) and building it from OmegaConf (frozen dataclass, checked at construction) |
 | `core/schemas/dataset.py` | `Example` (`input`, `reference`, `uid`): one thing to measure; `Dataset(name, examples)`: an ordered, immutable collection with uids and a `fingerprint`; `Task(name, dataset, version)`: what is measured (all frozen dataclasses) |
 | `core/schemas/skill.py` | `Skill` and `SkillValidator`: a skill folder read and checked against the Agent Skills rules (frozen dataclass); `SkillRegistry`: the skills under folders as a table, with `get`, filters and `catalog_text`, built on `RecordRegistry` |
@@ -34,7 +34,8 @@ graph LR
     harness["execution/harness.py"] --> config["execution/config.py"]
     harness --> result["schemas/response/result.py"]
     result --> types
-    result --> corestats["velari_core: calc_column_stats"]
+    result --> corestats["velari_evals: calc_column_stats"]
+    result --> scoremodels["velari_evals: ScoreSummary"]
     result --> pydantic["pydantic"]
     config --> omegaconf["omegaconf"]
     config --> core["velari_core: ConfigOmegaConf"]
@@ -48,6 +49,7 @@ graph LR
     skill --> pandas["pandas"]
     environment["schemas/request/environment.py"]
     record["schemas/response/record.py"] --> types
+    record --> scoremodels2["velari_evals: Failure, Score"]
     record --> dataset
     record --> pydantic
     runner["execution/runner.py"] --> candidate
@@ -59,9 +61,9 @@ graph LR
     harness --> record
 ```
 
-`protocols/candidate.py` imports `Event` from `schemas/response/record.py`; `runner.py` and `harness.py` import it. `harness.py` imports `runner.py`, `Task` (from `dataset.py`), `Candidate`, `TrialRecord` and `Result`; the Runner does not import `harness.py`. `schemas/dataset.py` imports only the standard library; `record.py`, `runner.py` and `harness.py` import it. `schemas/request/environment.py` imports only the standard library and nothing imports it yet. `schemas/response/result.py` imports `calc_column_stats` from `velari_core` for the summary statistics, as `config.py` imports `ConfigOmegaConf`. `schemas/skill.py` imports `RecordRegistry` from `velari_data`, plus `pandas` and `yaml`; nothing in the core imports it (only the skills example does).
+`protocols/candidate.py` imports `Event` from `schemas/response/record.py`; `runner.py` and `harness.py` import it. `harness.py` imports `runner.py`, `Task` (from `dataset.py`), `Candidate`, `TrialRecord` and `Result`; the Runner does not import `harness.py`. `schemas/dataset.py` imports only the standard library; `record.py`, `runner.py` and `harness.py` import it. `schemas/request/environment.py` imports only the standard library and nothing imports it yet. `schemas/response/result.py` imports `calc_column_stats` and `ScoreSummary` from `velari_evals` for the summary, as `config.py` imports `ConfigOmegaConf` from `velari_core`. `schemas/skill.py` imports `RecordRegistry` from `velari_data`, plus `pandas` and `yaml`; nothing in the core imports it (only the skills example does).
 
-`velari-ai` is declared in `pyproject.toml` but not imported by the package (*verified* by grep); `pandas` is imported by `result.py` and `skill.py`.
+`velari-ai` is declared in `pyproject.toml` but not imported by the package (*verified* by grep); `velari-ai-evals` is declared and imported (`Score`, `Failure`, `ReasonCode`, `ScoreSummary`, `calc_column_stats`); `pandas` is imported by `result.py` and `skill.py`.
 
 Folder convention: within `core/`, a folder imports only from folders to its left in `schemas` <- `protocols` <- `execution`. Nothing enforces it (no lint rule or test); it holds because the package is small. Imports inside the package are relative; imports of other packages are absolute.
 
@@ -98,7 +100,7 @@ A task run has no run-level status or failure. A trial that raises (in `setup`, 
 
 ### Scorer
 
-A scorer is a plain function `fn(output, reference)` returning a number (a `bool` counts as 1.0 or 0.0) or a `Score`, named by its `__name__`; the functions in `velari_ai.ai.evals` (`exact_match`, `edit_distance`) work as they are. `Harness.score(records)` applies every scorer to each `SUCCESS` record, comparing the output's value with `record.example.reference`, wraps a plain return in a `Score`, and returns copies with `scores` filled in (a `Dict[str, Score]` by scorer name). A failed trial has no scores, because it has no output to judge. A scorer that raises gets a `Score` with a `failure` (a `Failure`, so it has a reason code like a failed trial) and no value, never a zero, and later trials still run. Scorers when an example has no reference, and duplicate scorer names, raise `ValueError` when the harness is built. The candidate never receives a reference. `Result.summary` has, per scorer, the mean of each `Score.value` that is not `None`, its standard error, and the counts `n` (valid) and `invalid`. Covered by the scoring examples in `test_harness.py` and `test_result.py`.
+A scorer is a plain function `fn(output, reference)` returning a number (a `bool` counts as 1.0 or 0.0) or a `Score`, named by its `__name__`; the functions in `velari_evals.metrics` (`exact_match`, `edit_distance`) work as they are. `Harness.score(records)` applies every scorer to each `SUCCESS` record, comparing the output's value with `record.example.reference`, wraps a plain return in a `Score`, and returns copies with `scores` filled in (a `Dict[str, Score]` by scorer name). A failed trial has no scores, because it has no output to judge. A scorer that raises gets a `Score` with a `failure` (a `Failure`, so it has a reason code like a failed trial) and no value, never a zero, and later trials still run. Scorers when an example has no reference, and duplicate scorer names, raise `ValueError` when the harness is built. The candidate never receives a reference. `Result.summary` has, per scorer, the mean of each `Score.value` that is not `None`, its standard error, and the counts `n` (valid) and `invalid`. Covered by the scoring examples in `test_harness.py` and `test_result.py`.
 
 ### Environment
 

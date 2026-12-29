@@ -83,6 +83,38 @@ def cosine_similarity(a: Union[List[float], np.ndarray], b: Union[List[float], n
     """
     return 1.0 - cosine_distance(a, b)
 
+def calc_cosine_similarity(a: Union[List[float], np.ndarray], b: Union[List[float], np.ndarray]) -> float:
+    """Compute cosine similarity between two vectors, returning 0.0 when either has zero norm.
+
+    Args:
+        a (Union[List[float], np.ndarray]): First embedding vector.
+        b (Union[List[float], np.ndarray]): Second embedding vector.
+
+    Returns:
+        float: Similarity in [-1, 1]; 0.0 if either vector is all zeros.
+
+    Examples:
+        >>> ticket_embedding = [0.2, 0.7, 0.4, 0.6]
+        >>> faq_embedding    = [0.1, 0.8, 0.3, 0.5]
+        >>> similarity = calc_cosine_similarity(ticket_embedding, faq_embedding)
+    """
+    return float(np.dot(a, b) / (np.linalg.norm(a) * np.linalg.norm(b))) if np.linalg.norm(a) != 0 and np.linalg.norm(b) != 0 else 0.0
+
+def calc_cosine_similarity_matrix(embeddings: np.ndarray) -> np.ndarray:
+    """Compute the pairwise dot-product matrix of an embedding matrix, which equals cosine similarity for unit-norm rows.
+
+    Args:
+        embeddings (np.ndarray): L2-normalized embedding matrix, shape (n, d).
+
+    Returns:
+        np.ndarray: Symmetric (n, n) similarity matrix.
+
+    Examples:
+        >>> chunk_embeddings = np.array([[1.0, 0.0], [0.6, 0.8]])   # unit-norm rows from a retrieval corpus
+        >>> similarities = calc_cosine_similarity_matrix(chunk_embeddings)
+    """
+    return embeddings @ embeddings.T
+
 def intra_euclidean_distance(x: Union[List[List[float]], np.ndarray]) -> np.ndarray:
     """Compute condensed pairwise Euclidean (L2) distances within one embedding matrix.
 

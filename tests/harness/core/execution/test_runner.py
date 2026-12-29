@@ -159,7 +159,7 @@ def test_run_trial_error_declares_its_own_reason_code():
     from velari_harness.core.errors import TrialError
     from velari_harness.core.execution.runner import Runner
     from velari_harness.core.protocols.candidate import CallableCandidate
-    from velari_harness.core.schemas.types import ReasonCode
+    from velari_evals.schemas.score import ReasonCode
 
     def failing(text):
         raise TrialError(ReasonCode.TIMEOUT, "billing API did not answer")

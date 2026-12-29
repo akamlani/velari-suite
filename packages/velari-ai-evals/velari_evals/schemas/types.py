@@ -9,6 +9,6 @@ class EvalTraceInfo(BaseModel):
     num_traces_positive:  int = Field(..., description="The number of traces that received positive feedback.")
     num_traces_negative:  int = Field(..., description="The number of traces that received negative feedback.")
 
-class EvalMetrics(BaseModel):
+class EvalTraceMetrics(BaseModel):
     num_turns: int      = Field(..., description="The number of turns evaluated.")
     num_tool_calls: int = Field(..., description="The number of tool calls evaluated.")

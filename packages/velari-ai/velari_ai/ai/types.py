@@ -63,20 +63,6 @@ class CompletionResult(object):
     completion: Completion
     metrics:    ProviderMetrics
 
-@dataclass
-class EmbeddingVectors(object):
-    """An embedding call's output vectors — shared by every vendor client's `EmbeddingResult`."""
-    embeddings: List[List[float]]
-    raw:        Optional[Any] = field(default=None)
-
-@dataclass
-class EmbeddingResult(object):
-    """Plain result of one provider embedding call — returned by every vendor client's
-    `create_embeddings()`/`embed()`, never a raw SDK response type.
-    """
-    result:  EmbeddingVectors
-    metrics: ProviderMetrics
-
 
 ##### Configuration Structures
 @dataclass

@@ -28,3 +28,6 @@ __pycache__/
 *$py.class
 # Jupyter Notebook
 .ipynb_checkpoints
+
+# Claude Code personal settings
+/.claude/settings.local.json

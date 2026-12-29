@@ -1,5 +1,5 @@
-# package modules
-from    .schemas.types  import ReasonCode
+# velari-evals
+from    velari_evals.schemas.score import ReasonCode
 
 
 class TrialError(Exception):

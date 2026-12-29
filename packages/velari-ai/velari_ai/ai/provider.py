@@ -4,8 +4,8 @@ import  pandas as pd
 from    abc    import ABC, abstractmethod
 from    typing import Any, AsyncIterator, ClassVar, Dict, Generic, Iterator, List, Optional, Type, TypeVar, Union, overload
 from    pydantic import BaseModel
-# package modules
-from    .evals.scoring import euclidean_distance, cosine_distance, cosine_similarity
+# velari-evals
+from    velari_evals.metrics.scoring import euclidean_distance, cosine_distance, cosine_similarity
 
 TResponseResult = TypeVar("TResponseResult")
 

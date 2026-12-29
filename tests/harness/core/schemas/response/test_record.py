@@ -17,9 +17,10 @@ class TestTrialRecord:
 
     def test_score_with_explanation_and_metadata_roundtrips_through_json(self):
         from velari_harness.core.schemas.dataset import Example
-        from velari_harness.core.schemas.response.record import Outcome, Score, TrialRecord
+        from velari_evals.schemas.score import JudgeInfo, Score
+        from velari_harness.core.schemas.response.record import Outcome, TrialRecord
 
-        score = Score(value=0.5, label="partial", explanation="cites 1 of 2 sources", metadata={"judge": "relevance-v2"})
+        score = Score(value=0.5, label="partial", explanation="cites 1 of 2 sources", judge=JudgeInfo(model="gpt-5", prompt="relevance-v2"))
         record = TrialRecord(index=0, example=Example("a"), outcome=Outcome(duration_sec=0.0), seed=123, scores={"relevance": score})
 
         assert TrialRecord.model_validate_json(record.model_dump_json()) == record
@@ -42,8 +43,9 @@ class TestOutcome:
             Outcome(duration_sec=-1.0)
 
     def test_status_is_derived_from_the_failure(self):
-        from velari_harness.core.schemas.response.record import Failure, Outcome
-        from velari_harness.core.schemas.types import ReasonCode, Status
+        from velari_evals.schemas.score import Failure, ReasonCode
+        from velari_harness.core.schemas.response.record import Outcome
+        from velari_harness.core.schemas.types import Status
 
         failure = Failure(error="ValueError: bad", reason_code=ReasonCode.INVALID_INPUT)
 

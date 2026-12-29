@@ -3,7 +3,7 @@ from    typing    import Any, AsyncIterator, Dict, Iterator, List, Optional, Tup
 from    pydantic  import BaseModel
 # specific modules
 from    anthropic import Anthropic, AsyncAnthropic
-from    velari_core.core.perf.profiler import profile_time
+from    velari_evals.metrics.profiler import profile_time
 # package modules
 from    ...ai.provider import Provider
 from    ...ai import types

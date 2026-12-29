@@ -125,8 +125,8 @@ Each stage is verified before the next starts. Stages 1, 2 and 7 have their own 
 | `Agent.run()` -> `AgentResponseInfo` (latency, usage, message stats) | `velari_ai/integrations/langchain/agents/agent.py`, `.../models/types.py` | Evaluation candidate (stage 3) |
 | `LLMGateway.chat()` -> `GatewayResponse` (perf, usage) | `velari_ai/infra/gateway/llm/gateway.py` | Evaluation candidate (stage 3) |
 | `ModelDriver` (seeded, `from_config`) and clustering, projection | `velari_ai/integrations/sklearn/{driver,clustering,projection}.py` | Experiment candidate (stage 4); `from_config` pattern (stage 2) |
-| `DataPartition`, `cross_val_scores`, `scorer_clustering` | `velari_ai/integrations/sklearn/{partition,scoring}.py` | Experiment examples and scorers (stage 4) |
-| Eval functions | `velari_ai/ai/evals/{scoring,heuristics,distribution}.py` | Scorer wrappers (stage 3) |
+| `DataPartition`, `cross_val_scores`, `scorer_cluster` | `velari_ai/integrations/sklearn/partition.py`, `velari_evals/integrations/sklearn/metrics/scoring.py` | Experiment examples and scorers (stage 4) |
+| Eval functions | `velari_evals/metrics/{scoring,heuristics,distribution}.py` | Scorer wrappers (stage 3) |
 | Phoenix evaluators and judge | `velari_ai/integrations/arize/evaluation.py` | Optional judge scorer (stage 3) |
 | `TracingConnector`, `TracerLike`, `SpanLike` | `velari_ai/ai/tracing/trace.py` | Connection and config for the exporters (stage 7); the two protocols are too thin to export from |
 | Phoenix connector and OpenInference spans | `velari_ai/integrations/arize/{connection,trace}.py` | `PhoenixExporter` (stage 7) |

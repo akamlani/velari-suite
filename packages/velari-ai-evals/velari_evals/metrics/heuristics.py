@@ -7,6 +7,9 @@ from    typing import List
 def contains_keywords(output: str, keywords:List[str]) -> bool:
     return any(keyword.strip() in output.lower().strip() for keyword in keywords)
 
+def not_contains_keywords(output: str, keywords:List[str]) -> bool:
+    return not contains_keywords(output, keywords)
+
 def count_keywords(output: str, keywords:List[str]) -> int:
     return sum(1 for keyword in keywords if keyword.strip().lower() in output.strip().lower())
 
