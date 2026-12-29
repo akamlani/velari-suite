@@ -48,4 +48,4 @@ Open question. The harness owns `Score`; `velari-ai` owns the grade models, and 
 
 ## Out of scope
 
-Reward functions (`reward-functions.md`), simulation scoring, and clustering metrics (`scorer_clustering`) stay as they are; they are metrics, not verdicts.
+Reward functions (`reward-functions.md`), simulation scoring, and clustering metrics (`scorer_cluster`) stay as they are; they are metrics, not verdicts.

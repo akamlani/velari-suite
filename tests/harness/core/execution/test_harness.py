@@ -99,7 +99,7 @@ def test_run_raising_scorer_gives_a_score_with_its_failure_and_later_trials_stil
     assert (summary.mean, summary.n, summary.invalid) == (None, 0, 2)
 
 
-def test_run_keeps_a_score_a_scorer_returns_with_its_explanation_and_metadata():
+def test_run_keeps_a_score_a_scorer_returns_with_its_explanation_and_judge():
     from velari_harness.core.execution.harness import Harness
     from velari_harness.core.protocols.candidate import CallableCandidate
     from velari_evals.schemas.score import JudgeInfo, Score

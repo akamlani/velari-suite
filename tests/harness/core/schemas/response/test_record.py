@@ -15,7 +15,7 @@ class TestTrialRecord:
 
         assert TrialRecord.model_validate_json(record.model_dump_json()) == record
 
-    def test_score_with_explanation_and_metadata_roundtrips_through_json(self):
+    def test_score_with_explanation_and_judge_roundtrips_through_json(self):
         from velari_harness.core.schemas.dataset import Example
         from velari_evals.schemas.score import JudgeInfo, Score
         from velari_harness.core.schemas.response.record import Outcome, TrialRecord

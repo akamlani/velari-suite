@@ -16,7 +16,7 @@ Where the repository defines or uses a scorer, a grader or a verdict, and what e
 | `scorer_cluster` | function returning a `ScorerClusterResult` (grouped metrics) | Implemented | `packages/velari-ai-evals/velari_evals/integrations/sklearn/metrics/scoring.py` |
 | `EvaluationHarness` | Phoenix LLM-judge wrapper | Implemented, untracked file | `packages/velari-ai/velari_ai/integrations/arize/evaluation.py` |
 | `RubricReviewGrade`, `RubricCriterion` | Pydantic models (a whole-draft review: per-item pass/fail plus an overall `Verdict`), with `to_score()` | Implemented | `packages/velari-ai-evals/velari_evals/schemas/grades.py` |
-| `01-scores.csv` | judge score table (`experiment_id, variant_id, example_id, score, judge_model, seed`) | Example data, untracked | `examples/ai/evals/data/01-scores.csv` |
+| `01-scores.csv` | judge score table (`experiment_id, variant_id, example_id, score, judge_model, seed`) | Example data | `examples/ai/evals/data/01-scores.csv` |
 | `World.state()`, `EpisodeResult.final_state` | snapshots a scorer reads | Implemented, untracked | `packages/velari-harness/velari_harness/simulation/core/` |
 | Heuristic checks | plain functions returning bool, int or Counter | Implemented | `packages/velari-ai-evals/velari_evals/metrics/heuristics.py` |
 | `Verdict` (`SUFFICIENT`, `NEEDS_REVISION`) | StrEnum, a `Score.label` value | Defined, no caller yet | `packages/velari-ai-evals/velari_evals/schemas/grades.py` |
