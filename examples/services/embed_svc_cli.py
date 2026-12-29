@@ -82,7 +82,7 @@ def tokenize(
 def models(ctx: typer.Context) -> None:
     """Show the service's default model and the models currently loaded in memory."""
     try:
-        pprint(ctx.obj.get("/models").json())
+        pprint(ctx.obj.models().model_dump())
     except httpx.HTTPError as e:
         raise _fail(e)
 

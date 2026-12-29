@@ -6,7 +6,7 @@ from    velari_core.core.services.client import HttpClient
 from    ..ai import types
 from    ..ai.schemas.response import PerfMetrics, UsageMetrics
 from    ..ai.schemas.embeddings import EmbeddingObjective, EmbeddingResult, EmbeddingVectors
-from    .schema.embeddings import TokenizeResponse
+from    .schema.embeddings import ModelsResponse, TokenizeResponse
 
 
 class EmbeddingServiceClient(HttpClient):
@@ -67,6 +67,22 @@ class EmbeddingServiceClient(HttpClient):
                 ),
             ),
         )
+
+    def models(self) -> ModelsResponse:
+        """List the service's default model and the models currently loaded.
+
+        Returns:
+            ModelsResponse: The `default` model name and every `loaded` one.
+
+        Raises:
+            httpx.HTTPError: If the request fails.
+
+        Examples:
+            >>> client = EmbeddingServiceClient("http://localhost:8002")
+            >>> client.models().default
+            'sentence-transformers/all-mpnet-base-v2'
+        """
+        return ModelsResponse.model_validate(self.get("/models", timeout=self._timeout).json())
 
     def tokenize(self, texts: List[str], model: Optional[str] = None) -> TokenizeResponse:
         """Count `texts`' tokens under the service's tokenizer, to check what `embed()` would truncate.

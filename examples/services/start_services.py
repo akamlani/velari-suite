@@ -4,7 +4,7 @@
 # uv run python examples/services/start_services.py start vector
 # uv run python examples/services/start_services.py start vector --port 8012 --set embedding.default_model=sentence-transformers/all-MiniLM-L6-v2
 # Each `start` runs one service in the foreground; run it again in another terminal (different --port) to start more.
-# Host/port and every other setting come from config/services/<service>_services.yaml; --host/--port/--set override it.
+# Settings come from config/services/<service>_services.yaml; --host/--port/--set override connection and embedding ones.
 
 from __future__ import annotations
 
@@ -59,9 +59,12 @@ def start(
     service: Service        = typer.Argument(..., help="Service to start."),
     host:    Optional[str]  = typer.Option(None, help="Override connection.host."),
     port:    Optional[int]  = typer.Option(None, help="Override connection.port."),
-    set_:    List[str]      = typer.Option([], "--set", help="Override any yaml setting as dotted key=value, e.g. embedding.default_model=<hub id>."),
+    set_:    List[str]      = typer.Option([], "--set", help="Override a connection.* or embedding.* setting as key=value, e.g. embedding.default_model=<hub id>."),
 ) -> None:
     """Start a service in the foreground from its config/services yaml, plus any overrides."""
+    # the app, its CORS rules and docs routes are built at import, so overriding those here would have no effect
+    if ignored := [item for item in set_ if not item.startswith(("connection.", "embedding."))]:
+        raise typer.BadParameter(f"--set only supports connection.* and embedding.* keys, not {ignored}")
     module = importlib.import_module(_SERVICES[service][0])
     cfg    = module.app.state.settings.cfg
     overrides = [

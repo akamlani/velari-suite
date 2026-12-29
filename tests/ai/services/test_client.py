@@ -78,3 +78,19 @@ def test_tokenize_parses_service_response_and_omits_unset_model(monkeypatch):
     assert report.max_seq_length == 384
     assert sent["url"] == "/tokenize"
     assert sent["json"] == {"texts": ["a", "b"]}
+
+
+def test_models_uses_client_timeout(monkeypatch):
+    from velari_ai.services.client import EmbeddingServiceClient
+
+    sent = {}
+
+    class _ModelsResponse:
+        def json(self):
+            return {"default": "sentence-transformers/all-mpnet-base-v2", "loaded": []}
+
+    client = EmbeddingServiceClient("http://localhost:8002", timeout=5.0)
+    monkeypatch.setattr(client, "get", lambda url, **kwargs: sent.update(url=url, **kwargs) or _ModelsResponse())
+
+    assert client.models().default == "sentence-transformers/all-mpnet-base-v2"
+    assert sent == {"url": "/models", "timeout": 5.0}
