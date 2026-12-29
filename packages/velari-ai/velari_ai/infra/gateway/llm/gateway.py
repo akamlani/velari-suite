@@ -8,9 +8,9 @@ from    ....ai.types import ModelConfig
 
 
 class LLMGateway(object):
-    """Single entry point for provider-agnostic chat and embedding calls — resolves a
-    provider, runs chat calls through the middleware chain, and returns a unified
-    `GatewayResponse`/`GatewayEmbeddingResponse`.
+    """Single entry point for provider-agnostic chat and embedding calls.
+
+    `stream()`/`astream()` run each middleware's `after_model()` on every chunk.
 
     Args:
         registry (Optional[ModelRegistry]): Provider -> chat adapter resolution; defaults to
@@ -18,19 +18,21 @@ class LLMGateway(object):
         embedding_registry (Optional[EmbeddingRegistry]): Provider -> embedding adapter
             resolution; defaults to `EmbeddingRegistry()` (built-in OpenAI/HuggingFace/
             SentenceTransformers adapters).
-        middleware (Optional[MiddlewareChain]): Cross-cutting hooks run around every chat
-            call; defaults to an empty, no-op `MiddlewareChain()`. Not applied to `embed()`
-            in this iteration.
+        middleware (Optional[MiddlewareChain]): Hooks run around every chat call; defaults to an
+            empty, no-op `MiddlewareChain()`. Not applied to `embed()` in this iteration.
 
     Examples:
-        >>> gateway = LLMGateway()
-        >>> request = GatewayRequest(messages=[
-        ...     GatewayMessage(role=Role.SYSTEM, content="You are a billing support assistant."),
-        ...     GatewayMessage(role=Role.USER, content="What's the balance on ACC-10293?"),
+        >>> redact_pii  = SensitiveDataRule(name="redact-pii", enforcement=Enforcement.MODIFY)
+        >>> refund_note = DisclaimerRule(name="refund-notice", disclaimer="Refunds are subject to our return policy.")
+        >>> policy      = PolicyMiddleware(request_rules=[redact_pii], response_rules=[redact_pii, refund_note])
+        >>> gateway     = LLMGateway(middleware=MiddlewareChain([LoggingMiddleware(), policy]))
+        >>> request     = GatewayRequest(messages=[
+        ...     GatewayMessage(role=Role.SYSTEM, content="You are a customer support assistant."),
+        ...     GatewayMessage(role=Role.USER, content="My SSN is 123-45-6789. Was ticket TCK-2291 approved for a refund?"),
         ... ])
         >>> result = gateway.chat(request, model_config=ModelConfig(provider="openai", model="gpt-4o-mini"))
-        >>> result.response.message.content
-        'Account ACC-10293 has an outstanding balance of $1,204.50.'
+        >>> result.response.message.content   # the provider only saw "My SSN is [REDACTED:ssn]. ..."
+        'Yes, ticket TCK-2291 was approved for a refund. Refunds are subject to our return policy.'
     """
     def __init__(
         self,

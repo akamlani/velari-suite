@@ -3,6 +3,7 @@ from    dataclasses import dataclass, field
 from    enum        import Flag, auto
 from    typing      import Dict
 # package modules
+from    .base              import GatewayMiddleware
 from    ..schemas.requests import GatewayRequest
 from    ..schemas.response import GatewayResponse
 
@@ -21,7 +22,7 @@ class LogField(Flag):
 
 
 @dataclass
-class LoggingMiddleware(object):
+class LoggingMiddleware(GatewayMiddleware):
     """Logs the selected `LogField` groups for every request and response passing through the gateway.
 
     Args:
@@ -49,7 +50,7 @@ class LoggingMiddleware(object):
         if summary:
             logger.log(self.level, f"{prefix}: {summary}")
 
-    def before_request(self, request: GatewayRequest) -> GatewayRequest:
+    def before_model(self, request: GatewayRequest) -> GatewayRequest:
         self._log_summary("Gateway request", {
             LogField.REQUEST: f"messages={len(request.messages)} stream={request.stream} structured={request.response_model is not None}",
             LogField.TOOLS:   f"tools={len(request.tools or [])}",
@@ -58,7 +59,7 @@ class LoggingMiddleware(object):
             logger.log(self.level, f"Gateway request content: {request.messages[-1].content!r}")
         return request
 
-    def after_response(self, response: GatewayResponse) -> GatewayResponse:
+    def after_model(self, response: GatewayResponse) -> GatewayResponse:
         message    = response.response.message
         tool_calls = [
             f"{call.name}({call.arguments})" if LogField.CONTENT in self.fields else call.name

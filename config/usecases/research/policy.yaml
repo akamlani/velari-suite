@@ -1,0 +1,16 @@
+# Research policy; its entries are appended after the generic policy in examples/_conf/gateway/gateway.yaml.
+request:
+  - ruleset: research-controls
+    tags:    [research]
+    rules:
+      - type:        tool_allowlist
+        name:        research-tools
+        allowed:     [web_search, fetch_page]
+        enforcement: modify
+response:
+  - ruleset: research-controls
+    tags:    [research]
+    rules:
+      - type:       disclaimer
+        name:       unverified-sources-notice
+        disclaimer: Sources are unverified; confirm before citing.

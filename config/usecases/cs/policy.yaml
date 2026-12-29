@@ -1,0 +1,18 @@
+# Customer-support policy; its entries are appended after the generic policy in examples/_conf/gateway/gateway.yaml.
+# tags: [support]  # optional: only rules with one of these tags (own or ruleset's) run — also drops untagged generic rules
+# `request` runs before the provider call, `response` after it; repeat a ruleset name on both sides to address it together.
+# A ruleset's `enforcement:` (block | modify | shadow | allow) applies to every rule in it; a rule can set its own too.
+request:
+  - ruleset: support-controls
+    tags:    [support]
+    rules:
+      - type:     topic_deny
+        name:     no-refund-promises
+        patterns: ['guarantee(d)? (a )?refund', 'i promise']
+response:
+  - ruleset: support-controls
+    tags:    [support]
+    rules:
+      - type:       disclaimer
+        name:       refund-policy-notice
+        disclaimer: Refunds are subject to our return policy.
