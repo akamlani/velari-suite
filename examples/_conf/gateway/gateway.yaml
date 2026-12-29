@@ -11,3 +11,20 @@ chat:
     temperature: 0.2
     max_tokens:  512
     top_p:       1.0
+
+# Generic default policy applied to every chat_policy call. Use-case policies live in
+# config/usecases/<usecase>/policy.yaml and are layered on top (see chat_policy --usecase/--policy-file).
+# Rule `type`: topic_deny | sensitive_data | tool_allowlist | disclaimer. Use single-quoted regexes.
+policy:
+  file: null   # optional policy YAML (repo-root relative), layered first — before --usecase and --policy-file
+  tags: []     # only rules with one of these tags (own or ruleset's) run; empty runs everything
+  request:     # enforced before the provider call
+    - type:        sensitive_data
+      name:        redact-pii
+      tags:        [pii]
+      enforcement: modify
+  response:    # enforced after the provider call
+    - type:        sensitive_data
+      name:        redact-pii
+      tags:        [pii]
+      enforcement: modify
