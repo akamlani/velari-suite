@@ -384,10 +384,6 @@ class PolicyConfig(ConfigBase):
             tags=overlay.tags or self.tags,
         )
 
-# Middleware: around behavior for enforcement - when rule fires or which ruels apply to a call
-# subclasses:
-# .with_enforcement: returns copy of enforcement overridden by rule or ruleset name
-# ._enforce: applies the enforcement logic to a given request or response based on the rules and rulesets
 @dataclass
 class PolicyMiddleware(GatewayMiddleware):
     """Applies policy rules to a gateway call: `request_rules` in `before_model()`, `response_rules` in `after_model()`.
