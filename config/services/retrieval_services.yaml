@@ -1,0 +1,11 @@
+# Vector store settings shared by the content indexer and the retrieval service.
+retrieval:
+  vectorstore:
+    info:
+      persist_directory: stores/databases/chroma/content-indexer
+      collection_prefix: "catalog"
+    encoder:
+      provider:   huggingface
+      model_name: sentence-transformers/all-MiniLM-L6-v2
+    index:
+      batch_size: 64

@@ -75,7 +75,7 @@ class LangChainVectorStorage(VectorStore):
             ...     "agent memory types", strategy=RetrieverStrategy.VECTORSTORE_DISTANCE_SCORE,
             ... )
             >>> df_candidates = store.to_frame(candidates)
-            >>> df_candidates[["id", "meta.source", "score"]]
+            >>> df_candidates[["id", "meta.source.info.uri", "score"]]
         """
         rows = []
         for candidate in candidates:
@@ -221,6 +221,8 @@ class ChromaVectorStorage(LangChainVectorStorage):
         **kwargs,
     ) -> None:
         texts, metadatas = self._extract_texts_and_metadatas(documents, text_field)
+        unique = dict(zip(texts, metadatas))  # ids are text hashes, and Chroma rejects repeats
+        texts, metadatas = list(unique), list(unique.values())
         embeddings = self._embedding_fn.embed_documents(texts)
         self.upsert_merge(texts, metadatas, embeddings, batch_size)
 
@@ -254,12 +256,17 @@ class ChromaVectorStorage(LangChainVectorStorage):
         ids = [hashlib.md5(t.encode()).hexdigest() for t in texts]
         if self._vectorstore is None:
             self._vectorstore = Chroma(embedding_function=self._embedding_fn, **self._collection_kwargs)
-        self._vectorstore._collection.upsert(
-            ids=ids,
-            documents=texts,
-            metadatas=metadatas,
-            embeddings=embeddings
-        )
+        # Chroma rejects a write larger than its max batch size, so send the records in slices of that size;
+        # the same `start:end` range keeps each id with its text, metadata and embedding.
+        size = self._client.get_max_batch_size()
+        for start in range(0, len(ids), size):
+            end = start + size
+            self._vectorstore._collection.upsert(
+                ids        = ids[start:end],
+                documents  = texts[start:end],
+                metadatas  = [*metadatas[start:end]],   # a fresh list takes Chroma's wider element type
+                embeddings = [*embeddings[start:end]],
+            )
 
     def upsert_embeddings(
         self,

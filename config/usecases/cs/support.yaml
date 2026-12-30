@@ -1,0 +1,23 @@
+meta:
+  category_type:  customer_support
+  agent_name:     Linda
+  assistant_type: enterprise customer support specialist
+  content_type:   conversation
+data:
+  sources:
+    - name: orders
+      source: data/cs/datasets/orders.csv
+    - name: faq
+      source: data/cs/datasets/faq.csv
+      text_field: question
+workflows:
+  tasks:
+  - info:
+      task:        classification_task
+      file:        templates/tasks.yaml
+      description: "Classify the intent of user intent."
+    meta:
+      categories:
+        general:          "General inquiries (greetings, thanks, small talk, or anything off-topic)"
+        product_advisor:  "Product advice, ingredients, recommendations, product company info"
+        returns:          "User wants to return an item, get a refund, check refund/return, status or mentions an order number in a returns context"
