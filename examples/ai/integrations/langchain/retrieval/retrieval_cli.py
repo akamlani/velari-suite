@@ -116,13 +116,14 @@ def _corpora(usecase_cfg: DictConfig, datasource: Optional[str] = None) -> List[
     return corpora
 
 
-def _load(corpus: DocumentCorpus) -> DocumentCorpus:
-    """Load `corpus`, ending the command with a one-line error if its sources can't be read."""
+def _load(corpus: DocumentCorpus) -> bool:
+    """Load `corpus`, printing a one-line error and returning False if its sources can't be read or hold nothing."""
     try:
-        return corpus.load()
+        corpus.load()
+        return True
     except (OSError, ValueError, RuntimeError) as exc:
         typer.echo(f"Loading content failed: {exc}", err=True)
-        raise typer.Exit(code=1)
+        return False
 
 
 @app.command(name="content-analysis")
@@ -140,7 +141,8 @@ def content_analysis(
 
     usecase_cfg = Filesystem.read(str(Path(read_root_dir()) / usecase_file))
     for corpus in _corpora(usecase_cfg, datasource):
-        _load(corpus)  # step 1: core metadata (source, timestamp, content) for every document
+        if not _load(corpus):  # step 1: core metadata (source, timestamp, content) for every document
+            raise typer.Exit(code=1)
         core_keys = set(corpus.docs[0].metadata)  # before enrich: the first document's core metadata keys
         corpus.enrich()  # step 2: further metadata, added in place: page.* for web pages, source.table + record.fields for table rows
         added_keys = [key for key in corpus.docs[0].metadata if key not in core_keys]  # after enrich: what it added
@@ -177,8 +179,11 @@ def content_indexer(
     vs_cfg        = retrieval_cfg.retrieval.vectorstore
 
     chunker = DocumentChunker()
+    failed  = False
     for corpus in _corpora(usecase_cfg, datasource):
-        _load(corpus)    # step 1: core metadata for every document
+        if not _load(corpus):  # step 1: core metadata for every document
+            failed = True
+            continue
         corpus.enrich()  # step 2: further metadata, added in place (page.* / source.table / record.fields)
         prefix     = vs_cfg.info.get("collection_prefix")
         collection = f"{prefix}-{corpus.name}" if prefix else corpus.name
@@ -190,6 +195,8 @@ def content_indexer(
         store      = _build_vectorstore(retrieval_cfg, collection)
         store.create_index(chunks, batch_size=vs_cfg.index.batch_size)
         console.print(f"Indexed '{collection}': {len(corpus.docs)} documents -> {len(chunks)} chunks -> {len(store)} records", soft_wrap=True)
+    if failed:
+        raise typer.Exit(code=1)
 
 
 if __name__ == "__main__":
