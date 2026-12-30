@@ -66,24 +66,35 @@ class Dataset(ABC):
 
 
 class NamedDataset(Dataset):
-    """A `{name, source, text_field}` entry of `data.sources`."""
+    """A `{name, source, text_field}` entry of `data.sources`.
+
+    Args:
+        entry (DictConfig): One source entry; `text_field` is optional.
+    """
     def __init__(self, entry: DictConfig) -> None:
         self.name, self._entry = entry.name, entry
 
     def corpus(self, root: str) -> DocumentCorpus:
-        loader = AutoLoader([self._entry.source], text_field=self._entry.get("text_field"), base_dir=root)
+        kwargs = {"text_field": self._entry.text_field} if "text_field" in self._entry else {}
+        loader = AutoLoader([self._entry.source], base_dir=root, **kwargs)
         return DocumentCorpus(loader, name=self.name)
 
 
 class BareDataset(Dataset):
-    """All bare-string sources (URLs or paths) of a usecase file, loaded together; named by `data.name`."""
+    """All bare-string sources (URLs or paths) of a usecase file, loaded together; named by `data.name`.
+
+    Args:
+        sources (List[str]): URLs or file paths.
+        name (Optional[str]): The usecase's `data.name`, if set.
+    """
     def __init__(self, sources: List[str], name: Optional[str]) -> None:
         self.name, self._sources = name, sources
 
     def corpus(self, root: str) -> DocumentCorpus:
         if self.name is None and len(self._sources) > 1:
             raise typer.BadParameter("several unnamed sources: set `data.name` in the usecase file", param_hint="--file")
-        return DocumentCorpus(AutoLoader(self._sources, base_dir=root), name=self.name)
+        kwargs = {"name": self.name} if self.name else {}
+        return DocumentCorpus(AutoLoader(self._sources, base_dir=root), **kwargs)
 
 
 def _corpora(usecase_cfg: DictConfig, datasource: Optional[str] = None) -> List[DocumentCorpus]:
