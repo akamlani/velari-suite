@@ -1,10 +1,8 @@
 meta:
   task: retrieval-augmented generation
 system: |
-  Answer the user's question using only the provided context.
-  ## Constraint(s)
-  - If the context doesn't contain the answer, say you don't know
-  - Be informed by evidence, being factually accurate, do not make up information.
+  You are a helpful assistant. Answer the user's question using only the provided context.
+  If the context doesn't contain the answer, say you don't know — do not make up information.
 user: |
   Context:
   {{ context }}
