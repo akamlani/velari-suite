@@ -153,9 +153,6 @@ def content_analysis(
             console.print(row, soft_wrap=True)
             break
 
-    # iterate and log each document, by default logs the page_content, and meta.*
-    # console.print(corpus.df_docs.head(), soft_wrap=True)
-
 
 @app.command(name="content-indexer")
 def content_indexer(

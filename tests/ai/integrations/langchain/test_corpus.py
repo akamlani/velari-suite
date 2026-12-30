@@ -1,6 +1,7 @@
 """Tests for velari_ai.integrations.langchain.loaders.corpus."""
 
 import pytest
+from urllib.parse import urlparse
 
 
 @pytest.fixture
@@ -110,7 +111,6 @@ def test_name_derived_from_single_file_uses_slugged_stem(tmp_path):
     ("https://example.com/", "example-com"),
 ])
 def test_name_derived_from_url_uses_last_segment_or_host(url, expected):
-    from urllib.parse import urlparse
     from langchain_core.documents import Document
     from velari_ai.integrations.langchain.loaders.corpus import DocumentCorpus
     from velari_ai.integrations.langchain.loaders.loader import DocumentLoader
@@ -165,7 +165,7 @@ def test_enrich_refreshes_cached_frames_with_page_metadata(monkeypatch):
     from velari_ai.integrations.langchain.loaders.corpus import DocumentCorpus
     from velari_ai.integrations.langchain.loaders.loader import WebBaseLoader
 
-    class _FakePage:
+    class _FakePage(object):
         url = "https://example.com/agents"
         text = "<html lang='en'><title>Agents</title><body>Agent design notes.</body></html>"
 
