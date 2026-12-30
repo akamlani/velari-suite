@@ -1,7 +1,7 @@
 """Tests for velari_ai.integrations.langchain.loaders.corpus."""
 
-import pytest
-from urllib.parse import urlparse
+import  pytest
+from    urllib.parse  import urlparse
 
 
 @pytest.fixture

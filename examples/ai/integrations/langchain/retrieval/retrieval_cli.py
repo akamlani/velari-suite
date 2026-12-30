@@ -14,24 +14,24 @@ import  pandas as pd
 import  uuid
 import  logging
 import  typer
-from    abc import ABC, abstractmethod
-from    functools import lru_cache, partial
-from    pathlib import Path
-from    typing import Optional, Literal, List, Dict, cast
+from    abc        import ABC, abstractmethod
+from    functools  import lru_cache, partial
+from    pathlib    import Path
+from    typing     import Optional, Literal, List, Dict, cast
 
-from    omegaconf import DictConfig
-from    rich.console import Console
-from    rich.table import Table
+from    omegaconf     import DictConfig
+from    rich.console  import Console
+from    rich.table    import Table
 
 # package modules
-from    velari_core.core import read_root_dir, read_env
-from    velari_core.core.io.filesystem import Filesystem
-from    velari_ai.ai.types import ProviderName
-from    velari_ai.integrations.langchain.chunking import DocumentChunker
-from    velari_ai.integrations.langchain.loaders.corpus import DocumentCorpus
-from    velari_ai.integrations.langchain.loaders.loader import AutoLoader
-from    velari_ai.integrations.langchain.models.provider import ProviderEmbeddingFactory
-from    velari_ai.integrations.langchain.store.vectorstore import ChromaVectorStorage
+from    velari_core.core                                    import read_root_dir, read_env
+from    velari_core.core.io.filesystem                      import Filesystem
+from    velari_ai.ai.types                                  import ProviderName
+from    velari_ai.integrations.langchain.chunking           import DocumentChunker
+from    velari_ai.integrations.langchain.loaders.corpus     import DocumentCorpus
+from    velari_ai.integrations.langchain.loaders.loader     import AutoLoader
+from    velari_ai.integrations.langchain.models.provider    import ProviderEmbeddingFactory
+from    velari_ai.integrations.langchain.store.vectorstore  import ChromaVectorStorage
 
 
 logger  = logging.getLogger(__name__)
