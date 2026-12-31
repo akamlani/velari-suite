@@ -114,4 +114,3 @@ A document-relevance grade (`DocumentRelevanceGrade`) was merged into `ContextRe
 - `docs/packages/velari-harness/reward-functions.md` (grader, verifier and scorer terminology, validation checks, `Score.value=None` for ungradeable runs)
 - `docs/packages/velari-harness/architecture/architecture.md` (record schema overview)
 - `docs/packages/velari-harness/plan/stage-2-base-framework.md` (`grader_files`, hidden references)
-- `docs/integrations/stf/hdbscan-clustering.md` ("hard verdict" in cluster assignment; prose only)
