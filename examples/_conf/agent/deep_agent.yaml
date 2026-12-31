@@ -1,0 +1,18 @@
+# Agent configuration for deep_agent.ipynb.
+agent:
+  model:
+    name: openai:gpt-5.4-mini    # provider:model string passed to create_deep_agent
+  tracing:
+    langsmith:
+      enabled:      true
+      project_name: deep-agent
+      tags:         [deep-agent, examples]
+  # Middleware stack. Each entry: `class_path` (dotted import path) + `params` (constructor kwargs).
+  # Entries are instantiated in order and passed to deepagents.create_deep_agent(middleware=[...]).
+  middleware:
+    model_call_limit:
+      class_path: langchain.agents.middleware.ModelCallLimitMiddleware
+      params:
+        thread_limit:  null     # max model calls per thread (persists across runs; needs a checkpointer); null = unlimited
+        run_limit:     25       # max model calls per single invocation; null = unlimited
+        exit_behavior: end      # end = stop gracefully with an AI message | error = raise ModelCallLimitExceededError
