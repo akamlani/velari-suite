@@ -44,8 +44,6 @@ def _build_llm(model: str) -> LLM:
     logging.getLogger("httpx").setLevel(logging.WARNING)
     return LLM(model_config=ModelConfig(model=model))
 
-# JEV: System 1 Model (typesafe.ai)
-
 
 @app.command()
 def analyze(

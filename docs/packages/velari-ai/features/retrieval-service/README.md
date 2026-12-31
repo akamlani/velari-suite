@@ -67,7 +67,6 @@ No LangGraph code performs retrieval yet.
 - `integrations/langchain/langgraph/graph.py`: graph building, used by the agent code.
 - `integrations/langchain/langgraph/nodes/types.py`: graph node base classes.
 - `integrations/langchain/langgraph/nodes/routes.py`: routing between nodes; a retrieval graph appears only in its docstring example.
-- `integrations/langchain/langgraph/nodes/tasks.py`: empty.
 
 ## The `ai/retrieval` folder
 

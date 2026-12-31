@@ -6,17 +6,22 @@ from    langchain_core.language_models import LanguageModelInput
 from    langchain_core.messages import AIMessage
 from    langchain_core.prompts import ChatPromptTemplate
 from    langchain_core.prompt_values import PromptValue
-from    langgraph.typing import ContextT
+from    langgraph.typing import ContextT, StateT  # , InputT, OutputT, NodeInputT
 from    langgraph.runtime import Runtime
 # package modules
 from    .....ai.types import ModelConfig
 from    ...utils  import build_chat_model
 
-# Bound to Mapping[str, Any] rather than left unbound — every real graph state in this codebase is a
-# TypedDict, which is structurally a Mapping, so this keeps is_message_node's state.get(...) call
-# type-checked without needing Any. ContextT is reused from langgraph.typing (same TypeVar graph.py
-# already parametrizes Runtime/StateGraph with), not redefined here.
-StateT    = TypeVar("StateT", bound=Mapping[str, Any])
+# as defined in Langraph
+# StateGraph[StateT, InputT, OutputT],
+# StateLike: TypeAlias = TypedDictLikeV1 | TypedDictLikeV2 | DataclassLike | BaseModel
+# StateT     = TypeVar("StateT",   bound=StateLike)
+# InputT     = TypeVar("InputT",   bound=StateLike   | None, default=StateT)
+# OutputT    = TypeVar("OutputT",  bound=StateLike  | None, default=StateT)
+# ContextT   = TypeVar("ContextT", bound=StateLike | None, default=None)
+# StateT     = TypeVar("StateT",   bound=Mapping[str, Any])
+# NodeInputT = TypeVar("NodeInputT")
+
 ResponseT = TypeVar("ResponseT", bound=BaseModel)
 
 
@@ -36,7 +41,7 @@ class NodeBase(Generic[StateT, ContextT]):
         return f"{type(self).__name__}(name={self._name!r})"
 
     def is_message_node(self, state: StateT) -> bool:
-        return bool(state.get("messages"))
+        return isinstance(state, Mapping) and bool(state.get("messages"))
 
 
 class LLMNode(NodeBase[StateT, ContextT]):
@@ -60,6 +65,8 @@ class LLMNode(NodeBase[StateT, ContextT]):
 
     def __call__(self, state: StateT, *, runtime: Runtime[ContextT]) -> dict:
         """Invoke the bound model on `state["messages"]`; the reducer appends the returned message."""
+        if not isinstance(state, Mapping):
+            raise TypeError(f"Expected mapping-like state, got {type(state).__name__}")
         return {"messages": [self.invoke_messages(state["messages"])]}
 
 
@@ -136,6 +143,8 @@ class LLMTaskNode(LLMNode[StateT, ContextT]):
         """
         if self._output_field is None:
             raise ValueError(f"{self!r} has no output_field set — required to use as a graph node")
+        if not isinstance(state, Mapping):
+            raise TypeError(f"Expected mapping-like state, got {type(state).__name__}")
         return {self._output_field: self.invoke_text(**state)}
 
 class LLMStructuredTaskNode(LLMTaskNode[StateT, ContextT], Generic[StateT, ResponseT, ContextT]):
@@ -208,4 +217,6 @@ class LLMStructuredTaskNode(LLMTaskNode[StateT, ContextT], Generic[StateT, Respo
         """
         if self._output_field is None:
             raise ValueError(f"{self!r} has no output_field set — required to use as a graph node")
+        if not isinstance(state, Mapping):
+            raise TypeError(f"Expected mapping-like state, got {type(state).__name__}")
         return {self._output_field: self.invoke_task(**state)}
