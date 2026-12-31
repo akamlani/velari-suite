@@ -43,6 +43,11 @@ class NodeBase(Generic[StateT, ContextT]):
     def is_message_node(self, state: StateT) -> bool:
         return isinstance(state, Mapping) and bool(state.get("messages"))
 
+    def _require_mapping(self, state: StateT) -> Mapping[str, Any]:
+        if not isinstance(state, Mapping):
+            raise TypeError(f"Expected mapping-like state, got {type(state).__name__}")
+        return state
+
 
 class LLMNode(NodeBase[StateT, ContextT]):
     """A NodeBase with one bound chat model — usable directly as a graph node.
@@ -65,9 +70,7 @@ class LLMNode(NodeBase[StateT, ContextT]):
 
     def __call__(self, state: StateT, *, runtime: Runtime[ContextT]) -> dict:
         """Invoke the bound model on `state["messages"]`; the reducer appends the returned message."""
-        if not isinstance(state, Mapping):
-            raise TypeError(f"Expected mapping-like state, got {type(state).__name__}")
-        return {"messages": [self.invoke_messages(state["messages"])]}
+        return {"messages": [self.invoke_messages(self._require_mapping(state)["messages"])]}
 
 
 class LLMTaskNode(LLMNode[StateT, ContextT]):
@@ -143,9 +146,7 @@ class LLMTaskNode(LLMNode[StateT, ContextT]):
         """
         if self._output_field is None:
             raise ValueError(f"{self!r} has no output_field set — required to use as a graph node")
-        if not isinstance(state, Mapping):
-            raise TypeError(f"Expected mapping-like state, got {type(state).__name__}")
-        return {self._output_field: self.invoke_text(**state)}
+        return {self._output_field: self.invoke_text(**self._require_mapping(state))}
 
 class LLMStructuredTaskNode(LLMTaskNode[StateT, ContextT], Generic[StateT, ResponseT, ContextT]):
     """An LLMTaskNode bound to a structured-output schema instead of returning plain text.
@@ -217,6 +218,4 @@ class LLMStructuredTaskNode(LLMTaskNode[StateT, ContextT], Generic[StateT, Respo
         """
         if self._output_field is None:
             raise ValueError(f"{self!r} has no output_field set — required to use as a graph node")
-        if not isinstance(state, Mapping):
-            raise TypeError(f"Expected mapping-like state, got {type(state).__name__}")
-        return {self._output_field: self.invoke_task(**state)}
+        return {self._output_field: self.invoke_task(**self._require_mapping(state))}
