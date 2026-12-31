@@ -1,11 +1,12 @@
 """Tests for velari_ai.integrations.sklearn.partition."""
-import numpy as np
-import pytest
-from sklearn.dummy import DummyClassifier
-from sklearn.model_selection import KFold
+import  numpy as np
+import  pytest
+from    typing                   import Tuple
+from    sklearn.dummy            import DummyClassifier
+from    sklearn.model_selection  import KFold
 
 
-def _dataset():
+def _dataset() -> Tuple[np.ndarray, np.ndarray]:
     X = np.arange(60).reshape(30, 2)
     y = np.array([0] * 20 + [1] * 10)
     return X, y
@@ -88,6 +89,12 @@ def test_data_partition_empty_partition_counts_zero():
     from velari_ai.integrations.sklearn.partition import DataPartition
     df_partitions = DataPartition({"train": np.arange(3), "test": []}, [0, 1, 1]).info()
     assert df_partitions["class_1"].tolist() == [2, 0]
+
+
+def test_data_partition_empty_regression_partition_has_nan_stats():
+    from velari_ai.integrations.sklearn.partition import DataPartition
+    df_partitions = DataPartition({"train": [0, 1], "test": []}, [0.5, 1.5]).info()
+    assert df_partitions["y_mean"].isna().tolist() == [False, True]
 
 
 def test_data_partition_kind_without_target_omits_class_columns():

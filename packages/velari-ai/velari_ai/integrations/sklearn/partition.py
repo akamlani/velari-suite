@@ -80,7 +80,9 @@ class DataPartition(object):
             case TargetKind.CLASSIFICATION:
                 return {f"class_{c}": int((vals == c).sum()) for c in np.unique(labels)}
             case TargetKind.REGRESSION:
-                return {"y_mean": vals.mean(), "y_std": vals.std(), "y_min": vals.min(), "y_max": vals.max()}
+                # pandas returns NaN for an empty split, where numpy's min/max raise
+                stats = pd.Series(vals)
+                return {"y_mean": stats.mean(), "y_std": stats.std(ddof=0), "y_min": stats.min(), "y_max": stats.max()}
             case TargetKind.MULTILABEL:
                 return {f"label_{j}": int(n) for j, n in enumerate(vals.sum(axis=0))}
             case TargetKind.RANKING:

@@ -7,11 +7,11 @@ How to use the drivers in `velari_ai/integrations/sklearn/`, and how to read the
 Cluster in a few dimensions and draw in two. Full-size vectors sit too far apart for HDBSCAN, and a 2-D picture distorts distances too much to cluster on.
 
 ```python
-reducer  = UMAPProjection(mode=ProjectionMode.TRANSFORM, n_components=5).fit(doc_vecs)
-reduced  = reducer.transform(doc_vecs)
-driver   = HDBSCANDriver(min_cluster_size=2, min_samples=1)
-df       = driver.to_frame(reduced, labels=categories)    # fits, then returns one row per text
-q_reduced = reducer.transform(query_vecs)                 # queries use the already-fitted projection
+reducer     = UMAPProjection(mode=ProjectionMode.TRANSFORM, n_components=5).fit(doc_vecs)
+reduced     = reducer.transform(doc_vecs)
+driver      = HDBSCANDriver(min_cluster_size=2, min_samples=1)
+df_clusters = driver.to_frame(reduced, labels=categories)    # fits, then returns one row per text
+q_reduced   = reducer.transform(query_vecs)                # queries use the already-fitted projection
 driver.predict(q_reduced), driver.predict_proba(q_reduced)
 ```
 
