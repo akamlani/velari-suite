@@ -43,5 +43,12 @@ def trsfrm_normalize_vector(x: np.ndarray) -> np.ndarray:
     return x / norm if norm != 0 else x
 
 def trsfrm_normalizer(x: np.ndarray) -> np.ndarray:
+    """Normalize an array to the [0, 1] range."""
     return ((x - np.min(x)) / (np.max(x) - np.min(x))
            if np.max(x) != np.min(x) else np.zeros_like(x))
+
+def trsfrm_standardize(x: np.ndarray) -> np.ndarray:
+    """Standardize an array to zero mean and unit variance (z-score)."""
+    std = np.std(x)
+    return (((x - np.mean(x)) / std )
+            if std != 0 else np.zeros_like(x, dtype=float))
