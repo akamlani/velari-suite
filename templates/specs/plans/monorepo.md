@@ -1,5 +1,4 @@
 # Python Monorepo Workspace: Migration & Package-Addition Template
-
 Reusable template for two related situations:
 1. **Splitting a flat Python package into a multi-package workspace monorepo** (one distribution → several independently-installable distributions sharing a workspace).
 2. **Adding a new package to an already-existing workspace monorepo.**
@@ -7,7 +6,6 @@ Reusable template for two related situations:
 Written to be tool-agnostic where the underlying concept is (namespace strategy, root detection, test placement); commands shown use `uv` as the reference implementation since that's the most common modern choice, with the Poetry/PDM/plain-setuptools equivalents noted where they differ meaningfully. The packaging mechanics referenced (PEP 420 namespace packages, PEP 660 editable installs) are Python-specific, so "any monorepo design" here means *any Python monorepo tooling*, not language-agnostic advice.
 
 ## Key decisions to make up front
-
 Make these decisions explicitly before moving any code — several are expensive to reverse once other packages depend on the choice.
 
 1. **Workspace directory convention.** `packages/` (uv community convention) vs. `libs/` (LangChain's convention) vs. something else. Pick one and use it consistently for every member.
@@ -24,7 +22,6 @@ Make these decisions explicitly before moving any code — several are expensive
 6. **Cross-package dependencies.** Decide how a package depends on a sibling package in the same workspace *before* writing code that would otherwise duplicate shared utilities. With `uv`, declare the dependency normally in `[project.dependencies]` and point it at the local copy via `[tool.uv.sources] <dep-name> = { workspace = true }`. Poetry and PDM have their own equivalent path/workspace-dependency mechanisms.
 
 ## Generic steps: flat package → workspace (first split)
-
 1. Scaffold `<workspace_root>/<packages_dir>/<package-dist-name>/` with its own manifest: distribution name, version, and only the dependency subset the code being moved actually imports. Add a package-local README if the manifest's readme field requires the file to exist for metadata to build.
 2. Move the code with history preserved (`git mv <old_location> <packages_dir>/<package-dist-name>/<package_import_name>/`), deleting the now-empty original location.
 3. Remove any re-export shim `__init__.py` that exists only to shorten import paths, and flatten any subpackage that stutters the distribution's own name (see the "redundant nesting" gotcha below) — update the handful of call sites that imported through the shim.
@@ -37,7 +34,6 @@ Make these decisions explicitly before moving any code — several are expensive
 Tests can generally stay wherever they already are (per decision 5) — only their imports need to change if the package's import path changed.
 
 ## Generic steps: adding a new package to an existing workspace
-
 1. Create `<packages_dir>/<new-package-dist-name>/` with its own manifest — distribution name, dependencies, and package-discovery config scoped to `<new_package_import_name>*` only.
 2. Decide the namespace strategy (decision 2) explicitly for this package before writing any code — default to an independent top-level name mirroring its distribution name.
 3. If it depends on another workspace member, wire that up via your tool's intra-workspace dependency mechanism (decision 6) instead of duplicating shared utilities.
@@ -47,7 +43,6 @@ Tests can generally stay wherever they already are (per decision 5) — only the
 7. Update repo-level docs (package table, directory tree) to describe the new member.
 
 ## Gotchas checklist
-
 - **Root-detection hardcoded on directory depth** silently breaks the moment a file moves one level deeper into a workspace subdirectory. Always resolve the root dynamically.
 - **A subpackage that repeats its own distribution's name** (`mypackage/core/thing.py` inside a distribution already named `my-core`) is a smell once the distribution's whole purpose *is* "core" — flatten it (`mypackage/thing.py`) rather than keeping the stutter.
 - **PEP 660 editable installs break static analyzers silently.** Imports work at runtime and under pytest; the editor shows a phantom "unresolved import" error. Fix it in the type-checker's config (extra source roots), not by changing the install mode.
@@ -55,5 +50,4 @@ Tests can generally stay wherever they already are (per decision 5) — only the
 - **A shared dotted namespace across distributions is a from-day-one design commitment**, not a later patch. If even one distribution already owns a plain `__init__.py` for the shared root, default every sibling to an independent top-level name instead of retrofitting PEP 420 namespace packages.
 
 ## Applied in
-
 This repo's own `packages/` workspace migration (`velari-core`/`velari-data`).

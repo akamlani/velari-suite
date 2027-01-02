@@ -1,5 +1,4 @@
 # Actor-Critic Loop: Separate Drafting + Grading Nodes Template
-
 Reusable template for a two-role critique/revision loop: a dedicated **actor** node drafts or
 revises content, a dedicated **critic** node grades it, and the two alternate until the critic
 signals sufficiency or an iteration cap forces termination. Unlike the
@@ -14,7 +13,6 @@ models or prompting strategies — splitting into two nodes only pays for itself
 divergence is real.
 
 ## Key decisions to make up front
-
 1. **Independent, optional model config per role.** Accept an optional `ModelConfig` for the actor
    and one for the critic in the constructor, each defaulting independently (e.g. actor defaults to
    a general-purpose model, critic defaults to the same model at a lower/zero temperature for more
@@ -34,7 +32,6 @@ divergence is real.
    `content` out of sync with what the actor node actually produced.
 
 ## Generic steps
-
 1. Define a shared, generic state: `task: str` (required), plus `content`/`critique`/`verdict`/
    `iterations`/`exhausted`, all optional. Reuse the exact same state/verdict shape as the
    self-reflection template if both live in the same codebase — no reason to duplicate it.
@@ -63,7 +60,6 @@ divergence is real.
    `{"task": "..."}`, for standalone verification independent of any larger pipeline.
 
 ## Gotchas checklist
-
 - **Prompt-variable collisions with shared prompt metadata** — same root cause as the
   self-reflection template's gotcha, but hits *twice* here since both the act and critique prompts
   introduce a `{{ task }}` (or similarly-named) placeholder. If the prompt-loading convention
@@ -85,6 +81,5 @@ divergence is real.
   name.
 
 ## Applied in
-
 `examples/ai/agents/retrieval_agent.py`'s `GraphActorCritic` class — reference implementation only;
 not currently fully wired (its prompt files, `act.yaml`/`critique.yaml`, don't exist in this repo).

@@ -1,5 +1,4 @@
 # Self-Reflection Loop: Single-Node Critique + Revision Template
-
 Reusable template for a lightweight quality-improvement pass on any single piece of LLM-generated
 content: one node critiques its own draft and revises it in the same call, looping back on itself
 (a genuine self-edge in the graph) until it reports the draft sufficient or an iteration cap forces
@@ -13,7 +12,6 @@ temperature than the "actor" role. Reach for this one first; split into actor-cr
 actually need role-specific models.
 
 ## Key decisions to make up front
-
 1. **One combined call, not two.** Critique and revision happen in a single structured-output call
    per pass, not a separate critique-then-revise round trip. Cheaper, and mirrors the common
    pattern of "silently diagnose, then act" in one call rather than exposing the diagnosis as a
@@ -37,7 +35,6 @@ actually need role-specific models.
    approved" from "ran out of budget," instead of the two looking identical downstream.
 
 ## Generic steps
-
 1. Define the state: `task: str` (required — what the content must satisfy), plus
    `content`/`critique`/`verdict`/`iterations`/`exhausted`, all optional with sensible empty
    defaults on the first pass.
@@ -66,7 +63,6 @@ actually need role-specific models.
    whatever larger pipeline eventually consumes this pattern.
 
 ## Gotchas checklist
-
 - **Prompt-variable collisions with shared prompt metadata.** If the prompt-loading convention
   spreads a shared "meta" dict (e.g. a human-readable label describing what the *prompt itself* is
   for) into the same `.invoke()` call as the real template variables, and a template variable name
@@ -87,6 +83,5 @@ actually need role-specific models.
   faster than the configured budget suggests.
 
 ## Applied in
-
 `examples/ai/agents/retrieval_agent.py`'s `GraphSelfReflection` class — reference implementation
 only; not currently fully wired (its prompt file, `self_reflect.yaml`, doesn't exist in this repo).
