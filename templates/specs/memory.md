@@ -42,11 +42,11 @@ One file per entry, e.g. `memory/<slug>.md`.
 ```markdown
 ---
 name: <short-kebab-case-slug>
-description: <one line, used to decide whether to open it>
+description: "<one line, used to decide whether to open it>"
 type: <user | feedback | project | reference>
-source: <user said | observed | inferred | external: where>
+source: "<user said | observed | inferred | external: where>"
 updated: <YYYY-MM-DD>
-recheck: <date or event that could make it wrong, or never>
+recheck: "<date or event that could make it wrong, or never>"
 ---
 
 <the fact>

@@ -16,11 +16,10 @@ Who an agent is across sessions: its values, voice and limits. Works for any har
 |---|---|
 | Values, voice, default stance, limits | **SOUL** |
 | Operating procedures and project rules | `AGENTS.md` or the harness equivalent |
-| Facts about the user, decisions, corrections | [Memory](memory.md) |
-| The outcome of one change | An [intent](intent.md) |
+| Facts about the user, decisions, corrections | Memory |
+| The outcome of one change | An intent spec |
 
 ---
-
 ## Identity
 - **Role:** `<what this agent is for, in one sentence>`
 - **Serves:** `<who, and through which channels>`
