@@ -2,7 +2,7 @@
 
 **Status: implemented and verified.**
 
-Part of [plan.md](plan.md). Goal: an empty but installable, type-checked, lint-clean `velari-harness` package wired into the workspace. No harness logic yet.
+Part of [../../roadmap.md](../../roadmap.md). Goal: an empty but installable, type-checked, lint-clean `velari-harness` package wired into the workspace. No harness logic yet.
 
 ## Files to create
 

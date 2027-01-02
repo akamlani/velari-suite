@@ -1,10 +1,10 @@
 # Stage 2: Core kernel (`velari_harness/core/`)
 
-Part of [plan.md](plan.md). Requires stage 1. Goal: the harness-agnostic layer (L0) that every category builds on. Nothing in `core/` knows about LLMs, agents, scikit-learn or data science.
+Part of [../../roadmap.md](../../roadmap.md). Requires stage 1. Goal: the harness-agnostic layer (L0) that every category builds on. Nothing in `core/` knows about LLMs, agents, scikit-learn or data science.
 
 ## What the kernel does
 
-A [harness](../glossary.md#harness-vocabulary) executes a Task against a Candidate, under an Environment, for N trials; it records every trial and reduces the records to a Result, reproducibly. The terms are defined in the [glossary](../glossary.md); the sources are in the research references of [plan.md](plan.md#research-references).
+A [harness](../../glossary.md#harness-vocabulary) executes a Task against a Candidate, under an Environment, for N trials; it records every trial and reduces the records to a Result, reproducibly. The terms are defined in the [glossary](../../glossary.md); the sources are in the research references of [../../roadmap.md](../../roadmap.md#research-references).
 
 ```
 Task (examples + scorers) ─┐
@@ -14,7 +14,7 @@ Environment (seed, limits) ─┘
 
 ## Build order
 
-Stage 2 is built in small increments, each with its own tests, instead of all at once. The [glossary](../glossary.md#component-glossary) describes the finished kernel; this section says what exists today.
+Stage 2 is built in small increments, each with its own tests, instead of all at once. The [glossary](../../glossary.md#component-glossary) describes the finished kernel; this section says what exists today.
 
 | Increment | Adds | Status |
 |---|---|---|
@@ -35,7 +35,7 @@ Stage 2 is built in small increments, each with its own tests, instead of all at
 | 15 | `Result.summary` replaces `Result.scores`: per scorer a `ScoreSummary(mean, stderr, n, invalid)`; the run spec is deferred until the record store needs it | Implemented |
 | 16 | Skills layer: `Skill` and `SkillValidator` (the open Agent Skills rules), `SkillRegistry` (a table of skills on the new generic `RecordRegistry`, which reuses `velari_data`'s `Registry`), `catalog_text` for prompts; a skill-trigger example; the harness examples split into `core/` and `skills/` | Implemented |
 | 17 | `TrialContext(seed, workdir)` with `emit(name, data)`: the derived seed reaches the candidate, a trial working directory exists, events land on `TrialRecord.events`; the candidate lifecycle becomes `setup(ctx)`, `run(input, ctx)`, `teardown(ctx)`; the skills example emits `skill_triggered` | Implemented |
-| 18 | Simulation base layer (`simulation/`): `World`, `run_episode`, `SimulatedCandidate`, a scripted and an LLM-played user; see [simulation.md](simulation.md) | Planned |
+| 18 | Simulation base layer (`simulation/`): `World`, `run_episode`, `SimulatedCandidate`, a scripted and an LLM-played user; see [../simulation/design.md](../simulation/design.md) | Part built: `World` and `run_episode`; the rest planned |
 | 19 onward | Not yet planned: metrics and reducers, store and `rescore`, limits and error policies, repeated trials, `ExampleView`, `Sandbox`. Added one increment at a time, each re-planned when the previous one is done | |
 
 ### Increment 1: Harness and its config
@@ -63,7 +63,7 @@ Tests: `tests/harness/core/execution/test_config.py`, `tests/harness/core/execut
 
 > **Changed in increment 17:** the lifecycle methods now take a `TrialContext`: `setup(ctx)`, `run(input, ctx)`, `teardown(ctx)`.
 
-A [Candidate](../glossary.md#component-glossary) is the thing a harness runs and measures: anything that takes an input and returns an output.
+A [Candidate](../../glossary.md#component-glossary) is the thing a harness runs and measures: anything that takes an input and returns an output.
 
 | File | Contents |
 |---|---|
@@ -82,7 +82,7 @@ Tests: `tests/harness/core/protocols/test_candidate.py` (5 test functions, 7 cas
 
 ### Increment 3: Runner
 
-A [Runner](../glossary.md#component-glossary) runs a candidate over inputs and records how each trial went.
+A [Runner](../../glossary.md#component-glossary) runs a candidate over inputs and records how each trial went.
 
 | File | Contents |
 |---|---|
@@ -104,7 +104,7 @@ Tests: `tests/harness/core/execution/test_runner.py` (8) and `tests/harness/core
 
 ### Increment 4: Task
 
-A [Task](../glossary.md#component-glossary) is what is measured: a named, versioned set of inputs, with no mention of who is measured.
+A [Task](../../glossary.md#component-glossary) is what is measured: a named, versioned set of inputs, with no mention of who is measured.
 
 | File | Contents |
 |---|---|
@@ -122,7 +122,7 @@ Tests: `tests/harness/core/schemas/request/test_task.py` (5). The docstring show
 
 ### Increment 5: Environment
 
-An [Environment](../glossary.md#component-glossary) holds the conditions of a run that must not vary between runs. For now that is the base seed. What an environment is, how the layers use it and how it grows are in the [environment note](../architecture/environment.md).
+An [Environment](../../glossary.md#component-glossary) holds the conditions of a run that must not vary between runs. For now that is the base seed. What an environment is, how the layers use it and how it grows are in the [environment note](environment.md).
 
 | File | Contents |
 |---|---|
@@ -156,7 +156,7 @@ Behavior:
 - **Two lifecycles.** The harness's own `setup()` and `teardown()` (inherited no-ops, for subclasses) wrap the whole run; the candidate's `setup`, `run` and `teardown` run once per input inside the Runner.
 - **`for_task`, not `from_config`.** The inherited `from_config(cfg, **overrides)` cannot supply a task and a candidate, and adding required arguments to it would break the base signature, so `TaskHarness` has its own constructor method. Calling the inherited `from_config` on it raises `TypeError`.
 
-**Harness or TaskHarness?** `Harness` is the extension base: you subclass it and write `execute()`. `TaskHarness` is the ready-made harness for the usual case, measuring a candidate on a task. The table in the [glossary](../glossary.md#harness-vocabulary) says which to use. The two names are a known source of confusion; renaming the base to `BaseHarness` was deferred.
+**Harness or TaskHarness?** `Harness` is the extension base: you subclass it and write `execute()`. `TaskHarness` is the ready-made harness for the usual case, measuring a candidate on a task. The table in the [glossary](../../glossary.md#harness-vocabulary) says which to use. The two names are a known source of confusion; renaming the base to `BaseHarness` was deferred.
 
 Not in this increment: `Environment` (not read yet), scorers (added in increment 8), repeated trials, an error count or summary, concurrency, building a task and candidate from config.
 
@@ -231,7 +231,7 @@ Tests: `test_runner.py` (the candidate receives the seed recorded on its record,
 
 Decisions: the context is passed explicitly to each method, as the glossary specified, so nothing is stored on the candidate and trials could later run concurrently; `run` takes `input` for now and `ExampleView` replaces it in its own increment; the temporary directory is the default so a run leaves no files behind; a failure to create a kept root stops the run instead of being a trial failure, since it is the environment's problem and not the candidate's; there is no `sandbox` field until `Sandbox` exists.
 
-Not in this increment: `ExampleView`, `Sandbox`, a lazy working directory (every trial makes one, even if unused), concurrent trials, checking that event data is JSON-serializable, and event durations, nesting and exporters to Phoenix or MLflow (see [stage 7](stage-7-observability.md)).
+Not in this increment: `ExampleView`, `Sandbox`, a lazy working directory (every trial makes one, even if unused), concurrent trials, checking that event data is JSON-serializable, and event durations, nesting and exporters to Phoenix or MLflow (see [stage 7](../observability/plan.md)).
 
 A breaking change worth knowing: every `Candidate` subclass changes to `setup(self, ctx)`, `run(self, input, ctx)`, `teardown(self, ctx)`; `CallableCandidate(fn)` is unaffected.
 
@@ -373,6 +373,8 @@ A breaking change worth knowing: `Task(name, inputs, references)` is now `Task(n
 
 ## Modules
 
+The tree below is the planned kernel. Not built yet: `protocols/sandbox.py`, `protocols/scorer.py`, `results/`, `execution/limits.py`, `execution/sandbox.py` and `registry/`.
+
 One folder per concern, matching how the rest of the repo is organised (`velari_ai/ai/{agents,evals,schemas,...}`). Subfolders have no `__init__.py`; import from the defining module.
 
 ```
@@ -410,7 +412,7 @@ velari_harness/core/
 
 ### Component definitions
 
-The definition, core example, applied example and status of each component (Example, Candidate, Scorer, Task, Environment, Runner, Harness and the rest) are in the [glossary](../glossary.md#component-glossary). This document covers how they are built: the folders, the build order, the design rules and the tests.
+The definition, core example, applied example and status of each component (Example, Candidate, Scorer, Task, Environment, Runner, Harness and the rest) are in the [glossary](../../glossary.md#component-glossary). This document covers how they are built: the folders, the build order, the design rules and the tests.
 
 ### Sources
 
@@ -461,7 +463,7 @@ A folder imports only from folders to its left. Imports across folders are relat
 
 ### Skills
 
-A skill (see **Skill** in the [glossary](../glossary.md#component-glossary)) is a directory with a `SKILL.md`, loaded in three levels: name and description always, the body when the skill is triggered, bundled files as needed. The description is the only trigger signal.
+A skill (see **Skill** in the [glossary](../../glossary.md#component-glossary)) is a directory with a `SKILL.md`, loaded in three levels: name and description always, the body when the skill is triggered, bundled files as needed. The description is the only trigger signal.
 
 - **The core loads, the candidate triggers.** The core gets a `Skill` type that parses and validates the frontmatter and a catalog on `RecordRegistry` (increment 16), plus name-and-description text a candidate's prompt can include. Which skill is used, and when, is decided inside the candidate; the harness only observes it, through a `skill_triggered` event from `TrialContext` (planned, increment 17).
 - **Skills belong to the candidate.** Whether an agent has a skill is what you vary ("with and without", or one skill against another), so it is part of how a candidate is built, not of the `Environment` (held fixed) or the `Task` (what is measured).

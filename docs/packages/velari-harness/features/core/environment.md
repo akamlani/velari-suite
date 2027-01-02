@@ -1,6 +1,6 @@
 # Environment: what it is and how it grows
 
-Concept note. Today `Environment` holds one setting, the base seed, with `seed_for` to derive a seed per trial; the Harness holds one and the Runner records each trial's seed (see the [architecture spec](architecture.md)). Everything else in this note is **planned or open**, and says so. Terms are defined in the [glossary](../glossary.md#component-glossary).
+Concept note. Today `Environment` holds one setting, the base seed, with `seed_for` to derive a seed per trial; the Harness holds one and the Runner records each trial's seed (see the [architecture spec](architecture.md)). Everything else in this note is **planned or open**, and says so. Terms are defined in the [glossary](../../glossary.md#component-glossary).
 
 ## 1. The idea
 
@@ -49,14 +49,14 @@ Many agentic harnesses borrow the *shape* of a reinforcement-learning environmen
 | Episode | **Trial** | The Runner runs one per input |
 | Task spec: starting state, goal, verifier | **Task** and its scorers | Task implemented (inputs and optional references); `Scorer` implemented (minimal) |
 | Verifier, evaluator | **Scorer** | Implemented (minimal): plain functions `fn(output, reference)` |
-| The world: sandbox, tools, persistent state | **Sandbox**, reached by the candidate through `TrialContext` | Planned |
+| The world: sandbox, tools, persistent state | **World** (`simulation/`) for the world; **Sandbox** for isolation | `World` built, not yet run by the harness; Sandbox planned |
 | Step and time budgets; the seed | Run conditions, which is our `Environment` | Seed only |
 
-So our `Environment` holds the rules and budgets of an episode, while the *world* the agent acts in has no home under that name. The name now conflicts with two outside meanings: the container or stack, and the world the agent acts in. An agentic data science candidate also needs a way to reach the world, which `TrialContext` is meant to provide, but today a candidate is a black box, `run(input) -> output`, and the harness cannot see its steps. See open questions 8 and 9.
+So our `Environment` holds the rules and budgets of an episode, while the *world* the agent acts in is not part of it: that is `World` in the [simulation layer](../simulation/README.md). The name now conflicts with two outside meanings: the container or stack, and the world the agent acts in. An agentic data science candidate also needs a way to reach the world, which `TrialContext` is meant to provide, but today a candidate is a black box, `run(input) -> output`, and the harness sees only the events a candidate chooses to emit. See open questions 8 and 9.
 
 ### How well-adopted RL frameworks structure environments
 
-Read from the class source or docs; the members of each class are on the Environment API sheet of [framework-comparison.xlsx](../framework-comparison.xlsx).
+Read from the class source or docs; the members of each class are on the Environment API sheet of [framework-comparison.xlsx](../../framework-comparison.xlsx).
 
 | Pattern | Seen in | What it means for ours |
 |---|---|---|

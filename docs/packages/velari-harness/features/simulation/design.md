@@ -1,6 +1,6 @@
 # Simulation layer (`velari_harness/simulation/`)
 
-Part of [plan.md](plan.md). Requires stage 2 up to increment 17 (`TrialContext`, implemented; see the [build order](stage-2-base-framework.md#build-order)). Status: step 18a built; the rest planned. Goal: a base layer on top of the core where a candidate acts on a simulated world instead of answering one fixed input, with worlds that are deterministic or LLM-based and that both run offline.
+Part of [../../roadmap.md](../../roadmap.md). Requires stage 2 up to increment 17 (`TrialContext`, implemented; see the [build order](../core/plan.md#build-order)). Status: step 18a built; the rest planned. Goal: a base layer on top of the core where a candidate acts on a simulated world instead of answering one fixed input, with worlds that are deterministic or LLM-based and that both run offline.
 
 ## What simulation means here
 
@@ -16,13 +16,13 @@ A **world** holds state that a candidate changes by acting; it says when the epi
 | Replay | Raindrop Simulate: recorded production events replayed against a changed agent, with its services simulated and stateful | The services; user turns come from the recording |
 | Learned | Qwen-AgentWorld: a trained language world model predicts the observation for each action | A model; it has no ground-truth state, only the transcript |
 
-Inspect and Harbor provision a real sandbox, which is isolation, not simulation. lm-evaluation-harness, HELM and MLE-bench have no simulation. Simile simulates people, not an agent's world, so it is out of scope. The per-framework comparison is in [framework-comparison.xlsx](../framework-comparison.xlsx), and the sources are in the [research references](plan.md#research-references). The full taxonomy of worlds and purposes is on the Taxonomy sheet of [framework-comparison.xlsx](../framework-comparison.xlsx).
+Inspect and Harbor provision a real sandbox, which is isolation, not simulation. lm-evaluation-harness, HELM and MLE-bench have no simulation. Simile simulates people, not an agent's world, so it is out of scope. The per-framework comparison is in [framework-comparison.xlsx](../../framework-comparison.xlsx), and the sources are in the [research references](../../roadmap.md#research-references). The full taxonomy of worlds and purposes is on the Taxonomy sheet of [framework-comparison.xlsx](../../framework-comparison.xlsx).
 
 The base runner does not change: none of the references puts the loop in its runner. The shared base is dataset, candidate, scorer and repeats, which the core already has.
 
 ### Archetypes and how they combine
 
-The references fall into eight archetypes. This is a synthesis of the research, not a taxonomy any one framework uses; the per-framework classification it draws on is on the Taxonomy sheet of [framework-comparison.xlsx](../framework-comparison.xlsx).
+The references fall into eight archetypes. This is a synthesis of the research, not a taxonomy any one framework uses; the per-framework classification it draws on is on the Taxonomy sheet of [framework-comparison.xlsx](../../framework-comparison.xlsx).
 
 | Archetype | What it is | Seen in | Grading usually reads | Fits `World` as built |
 |---|---|---|---|---|
@@ -60,13 +60,15 @@ The base layer covers the middle: turn-based, one agent, a world the harness ste
 | Placement | A separate `velari_harness/simulation/` package that depends on `core/` only | The core stays free of the loop and the world concept; static harnesses never use them |
 | Sequencing | Increment 17 (`TrialContext`) first, then this layer as increment 18 | A world cannot be seeded until the candidate receives its seed, and a trajectory needs events on the record |
 | First slice | A seeded, state-graded world (stateful archetype) and a scripted user (party archetype), both runnable offline; the LLM-played user follows | Proves one base abstraction over two archetypes, and runs in CI |
-| Scorers (assumed, not yet confirmed) | `fn(output, reference)` stays; the final world state is returned inside the output | Keeps "the scorer only scores" and the existing contract; tau² and HUD also grade from the final state (a side-effects check needs both states; see [reward functions](../reward-functions.md)) |
+| Scorers (assumed, not yet confirmed) | `fn(output, reference)` stays; the final world state is returned inside the output | Keeps "the scorer only scores" and the existing contract; tau² and HUD also grade from the final state (a side-effects check needs both states; see [reward functions](reward-functions.md)) |
 | Step cap | Reaching it is a recorded termination, not a failure | The scorer decides what an unfinished episode means |
 | Layers | Three layers under `simulation/`: `core/` (the loop contract), `applied/` (helpers several archetypes share) and `archetypes/<name>/` (one kind of world each); dependencies run one way, archetypes to applied to core to `velari_harness/core/` | The base stays free of any one domain; a chat, a database and a replay can each be added without touching it |
 | Applied layer timing | Defined now, built on demand: a helper is added to `applied/` when the first archetype needs it, and moved or shared when a second does | Avoids guessing the shape of helpers that nothing uses yet; the repo extracts shared code on real reuse |
 | Names | `StepRecord` for one recorded (action, observation) pair; `Turn` is kept only in the party archetype, for a message with a role | `Turn` suggests a conversation, so the base uses a neutral word |
 
 ## Design
+
+Built today: `core/world.py` and `core/episode.py`. Not built: `core/candidate.py`, `applied/`, `archetypes/`, and recording steps through `ctx.emit`.
 
 ```
 simulation/
@@ -95,7 +97,7 @@ The `applied/` list is the set of candidates the research found, not a commitmen
 
 - **`World`** (core): `reset(input, *, seed, workdir)` builds the world from the example's input and the trial seed and returns what the agent sees first. `step(action)` returns a `StepResult(observation, terminated, info)`. `state()` returns a snapshot for graders, and `close()` always runs. A static world terminates on its first step, a conversation returns the user's reply, and a physics world would advance a tick.
 - **`Policy`** (core): a callable from observation to action. It is the thing under test.
-- **`run_episode`** (core): `run_episode(world, policy, input, ctx, max_steps)` resets, then acts and steps until `terminated` or `max_steps`. Each step is a `StepRecord(action, observation)` and is emitted as an event through `ctx.emit`. It returns `EpisodeResult(initial_observation, initial_state, final_state, trajectory, termination)`, with `num_steps` as a property; `initial_state` lets a scorer compute what the episode changed, for a side-effects check (see [reward functions](../reward-functions.md)). Reaching `max_steps` is `TRUNCATED`, not a failure, and an exception propagates after `close()` has run.
+- **`run_episode`** (core): `run_episode(world, policy, input, ctx, max_steps)` resets, then acts and steps until `terminated` or `max_steps`. Each step is a `StepRecord(action, observation)` and is emitted as an event through `ctx.emit`. It returns `EpisodeResult(initial_observation, initial_state, final_state, trajectory, termination)`, with `num_steps` as a property; `initial_state` lets a scorer compute what the episode changed, for a side-effects check (see [reward functions](reward-functions.md)). Reaching `max_steps` is `TRUNCATED`, not a failure, and an exception propagates after `close()` has run.
 - **`Termination`** (core): two coarse values, `TERMINATED` (the world ended the episode) and `TRUNCATED` (an outside stop cut it short). Generic code, such as `run_episode` and any scorer that only asks whether the episode finished, depends on these two alone. Finer reasons belong to the layers above (see the open question on termination types).
 - **`SimulatedCandidate(make_world, make_policy, max_steps)`** (core): a core `Candidate` that runs one episode per example, using its trial seed and working directory, and returns an `Output` whose value is the `EpisodeResult`. `Runner` and `Harness` are unchanged. The candidate never sees `Example.reference`, so the expected end state stays hidden, as with tau² and HUD.
 - **Stateful archetype**: a seeded world (for example, incident files) whose state the agent's actions change and whose `state()` a scorer reads. It is the first archetype built, because it needs no model and exercises the first `applied/` helper (a state diff).
@@ -104,13 +106,13 @@ The `applied/` list is the set of candidates the research found, not a commitmen
 
 ## Use cases built on top of this package
 
-Applied harnesses can sit on top of this layer. Raindrop's change-impact replay is an example: examples taken from production traces, a world built from those traces, the new agent version as the candidate, and a paired comparison with the production run as the baseline. It needs worlds built from traces, a loader from events, a baseline comparison (stage 3) and a measure of world fidelity. None of these changes this layer's interface; the loop can be driven by the harness (`run_episode`) or by the agent itself, which calls the world's tools (see the open question on who drives the loop in the [environment note](../architecture/environment.md)).
+Applied harnesses can sit on top of this layer. Raindrop's change-impact replay is an example: examples taken from production traces, a world built from those traces, the new agent version as the candidate, and a paired comparison with the production run as the baseline. It needs worlds built from traces, a loader from events, a baseline comparison (stage 3) and a measure of world fidelity. None of these changes this layer's interface; the loop can be driven by the harness (`run_episode`) or by the agent itself, which calls the world's tools (see the open question on who drives the loop in the [environment note](../core/environment.md)).
 
 ## Build order
 
 | Step | Adds | Status |
 |---|---|---|
-| 17 | `TrialContext`: the seed, a per-trial working directory and `emit` events on the `TrialRecord` (the prerequisite; built in [stage 2](stage-2-base-framework.md#build-order)) | Implemented |
+| 17 | `TrialContext`: the seed, a per-trial working directory and `emit` events on the `TrialRecord` (the prerequisite; built in [stage 2](../core/plan.md#build-order)) | Implemented |
 | 18a | `core/world.py` and `core/episode.py`: `World`, `StepResult`, `Termination`, `Policy`, `StepRecord`, `EpisodeResult`, `run_episode`, tested with a small in-test world | Implemented (steps are not yet emitted as events) |
 | 18b | `core/candidate.py`: `SimulatedCandidate` under the real `Runner` and `Harness` | Planned |
 | 18c | `archetypes/stateful/`: a seeded incident-files world graded from its final state; the first `applied/` helper (a state diff) is written here, when it is needed; decide here whether the stateful archetype needs a reason finer than `Termination` (see the open question on termination types) | Planned |
@@ -129,7 +131,7 @@ Repeated trials and `pass^k` reliability (`Environment.seed_for` already takes a
 - **Shape of increment 17:** built as this layer assumed: a seed, `emit` and a working directory, passed explicitly as `ctx` (a temporary directory by default, kept under a root).
 - **`reset` input:** passing only the example's input keeps the reference out of the world; revisit if a world needs more.
 - **LLM determinism:** an LLM user can differ between runs even with a fixed seed; repeats are the later answer.
-- **Timed steps:** once [stage 7](stage-7-observability.md) adds `ctx.span`, a world step can be a timed, nested event; until then a step is a point event.
+- **Timed steps:** once [stage 7](../observability/plan.md) adds `ctx.span`, a world step can be a timed, nested event; until then a step is a point event.
 - **World fidelity:** Raindrop reports a faithfulness measure for its simulated World, and we have none. How well a world reproduces reality is not part of this layer, but it belongs in the evaluation layer. Qwen-AgentWorld's benchmark shows a method: replay recorded real actions into the world and score each predicted observation against the real one with a judge, so a world can be evaluated as a candidate.
 - **Worlds without ground-truth state:** a world that is itself a language model (such as Qwen-AgentWorld) has no state of its own, so `state()` returns the transcript and state-based grading is unavailable; a judge or a trajectory scorer is needed.
 - **Agent-driven worlds speak MCP:** Archipelago, HUD and OpenEnv all give the agent the world through MCP tools, so an agent-driven candidate would likely expose a `World` as an MCP server that any MCP agent can attach to; not built here.

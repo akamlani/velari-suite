@@ -1,22 +1,33 @@
 # velari-harness
 
-Harnesses for the Velari suite (`velari_harness`). A harness is a repeatable, configurable run of a workflow, built from small reusable stages. Depends on `velari-core` and `velari-ai`.
+Harnesses for the Velari suite (`velari_harness`). A harness measures a candidate (an agent, a model or a function) on a task: it runs each example, scores the outputs and returns a result that can be compared and repeated. Depends on `velari-core`, `velari-data` and `velari-ai-evals`; `velari-ai` is declared but not yet imported.
 
-> **Status: scaffold.** The package installs and imports (`velari_harness.__version__`), but the harness framework and the harnesses below are not built yet. See the [implementation plan](../../docs/packages/velari-harness/plan.md).
+## Status
 
-## Concepts (planned)
-
-- **Harness**: an ordered list of stages that share one context. A new harness is a subclass plus a stage list.
-- **Stage**: one named, reusable unit of work, such as `load`, `fit` or `score`. The same stage can appear in more than one harness.
-- **Registry**: harnesses and stages register by name, so they can be built from an OmegaConf config and extended without editing this package.
-- **Runtime**: the environment a harness executes in. The default is a local, in-process runner. Other runtimes will be optional extras.
-
-## Planned harnesses
-
-| Harness | Purpose |
+| Part | State |
 |---|---|
-| `datascience` | Load, profile, split, featurize, fit and score a dataset using the `velari-ai` drivers |
-| `evaluation` | Run a target (agent, retriever or model) over cases, score the outputs and aggregate results |
+| `core/`: `Task`, `Dataset`, `Candidate`, `Runner`, `Harness`, `Result`, skills | Built |
+| `simulation/core/`: `World`, `run_episode` | Built; not yet run by the harness |
+| Evaluation, data science, applied harnesses and observability | Planned |
+
+See the [documentation](../../docs/packages/velari-harness/README.md) and the [roadmap](../../docs/packages/velari-harness/roadmap.md).
+
+## Usage
+
+```python
+from velari_evals.metrics.heuristics import exact_match
+from velari_harness.core.execution.harness import Harness
+from velari_harness.core.protocols.candidate import CallableCandidate
+from velari_harness.core.schemas.dataset import Dataset, Example, Task
+
+dataset = Dataset("tickets", [Example("Card was charged twice", "high"), Example("How do I change my avatar?", "low")])
+candidate = CallableCandidate(lambda text: "high" if "charged" in text else "low")
+
+result = Harness.for_task(Task("ticket-priority", dataset), candidate, scorers=[exact_match]).run()
+result.summary["exact_match"].mean  # 1.0
+```
+
+More in the [core](../../examples/ai/harness/core/README.md) and [skills](../../examples/ai/harness/skills/README.md) examples.
 
 ## Install
 
@@ -26,13 +37,7 @@ This package is a member of the `velari-suite` `uv` workspace. From the reposito
 uv sync --all-extras
 ```
 
-To use it from another project, install it as an editable path dependency:
-
-```bash
-uv pip install -e packages/velari-harness
-```
-
-No optional extras are defined yet. Each runtime that needs its own third-party packages will get one, installed as `velari-harness[<runtime>]`.
+No optional extras are defined yet.
 
 ## Develop
 
@@ -46,15 +51,3 @@ make -C packages/velari-harness info
 ```
 
 Tests live under the root `tests/harness/`, not next to the source. Coding conventions are in `.claude/rules/guidelines/python/`.
-
-## Layout
-
-```
-packages/velari-harness/
-├── pyproject.toml
-├── Makefile
-└── velari_harness/
-    └── __init__.py       # exposes __version__ (from velari-core) and logger
-```
-
-The `base/`, `datascience/` and `evaluation/` subpackages are added in the later stages of the plan.

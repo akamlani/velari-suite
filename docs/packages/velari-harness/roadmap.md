@@ -1,14 +1,14 @@
 # Plan: `velari-harness` package
 
-Status: stage 1 implemented and merged; stage 2 in progress (increments 1 to 17 implemented: `Harness` and its config, `Candidate`, `Runner`, `Task`, `Environment`, scorers, `Harness` as the container that chains run, score and package, `Example`, `Output`, a structured `Score`, a `Dataset`, a wired `Environment`, a `Result` summary, a skills layer and a `TrialContext`); stages 3-6 not yet detailed; stage 7 (observability integrations) is planned.
+Status: stage 1 implemented and merged; stage 2 in progress (increments 1 to 17 implemented: `Harness` and its config, `Candidate`, `Runner`, `Task`, `Environment`, scorers, `Harness` as the container that chains run, score and package, `Example`, `Output`, a structured `Score`, a `Dataset`, a wired `Environment`, a `Result` summary, a skills layer and a `TrialContext`); the first step of the simulation layer (`World` and `run_episode`, in `simulation/`) is built and not yet connected to the harness; stages 3-6 not yet detailed; stage 7 (observability integrations) is planned.
 
 ## What a harness is
 
-"Harness" is used in three senses (run-and-judge, agent, pipeline). The definitions of these senses and of every term used in these plans are in the [glossary](../glossary.md#harness-vocabulary); the tools that illustrate each are listed under [Research references](#research-references).
+"Harness" is used in three senses (run-and-judge, agent, pipeline). The definitions of these senses and of every term used in these plans are in the [glossary](glossary.md#harness-vocabulary); the tools that illustrate each are listed under [Research references](#research-references).
 
 The first version of stage 2 modelled only the third sense (an ordered list of stages over a shared context). That has no system under test, no repeated trials, no run record and no scoring, so it is not what makes something a harness. Pipeline steps stay useful, but only as an optional way to *prepare* examples inside a task.
 
-**Definition used here.** See **Harness** in the [glossary](../glossary.md#harness-vocabulary).
+**Definition used here.** See **Harness** in the [glossary](glossary.md#harness-vocabulary).
 
 ### Research references
 
@@ -77,7 +77,7 @@ The references were read through their docs and READMEs, not source code; severa
 
 ### What the references changed in stage 2
 
-A detailed read of the references above confirmed the core design (candidate separate from task, per-trial records, re-scoring, failures as data, derived seeds, preparation steps, runner-enforced limits) and changed seven things. Details are in [stage-2-base-framework.md](stage-2-base-framework.md).
+A detailed read of the references above confirmed the core design (candidate separate from task, per-trial records, re-scoring, failures as data, derived seeds, preparation steps, runner-enforced limits) and changed seven things. Details are in [features/core/plan.md](features/core/plan.md).
 
 | # | Change | Source |
 |---|---|---|
@@ -101,7 +101,7 @@ L1  Categories             evaluation  |  experiment (data science)  |  [later: 
 L0  Core kernel            Candidate · Example/Dataset · Task · Scorer/Metric · Environment · Record · Result · Registry · Harness
 ```
 
-Layer and category definitions are in the [glossary](../glossary.md#layers).
+Layer and category definitions are in the [glossary](glossary.md#layers).
 
 ## Stages
 
@@ -109,13 +109,13 @@ Each stage is verified before the next starts. Stages 1, 2 and 7 have their own 
 
 | Stage | Category | Doc | Outcome |
 |---|---|---|---|
-| 1 | Package | [stage-1-scaffolding.md](stage-1-scaffolding.md) | Done: package created, wired into the workspace, shared version bootstrap from `velari-core`, no runtime extras yet |
-| 2 | Core (L0) | [stage-2-base-framework.md](stage-2-base-framework.md) | Core kernel under `core/`, built in increments. Increments 1 to 17 (done): `Harness` and `HarnessConfig`, `Candidate`, a minimal `Runner`, a minimal `Task`, a minimal `Environment`, scorers as plain functions, `Harness` as the container that chains run, score and package, `Example`, `Output`, a structured `Score`, a `Dataset`, a wired `Environment`, a `Result` summary and a skills layer (`Skill`, `SkillRegistry`, built on a new `RecordRegistry` in `velari-data`) and `TrialContext`. Then: a [simulation layer](simulation.md), metrics, record store |
-| 3 | Evaluation (L1) | not yet detailed | `evaluation/`: agent, gateway and callable candidate adapters, scorer wrappers over `velari_evals.metrics`, LLM judge, a skill adapter (exposes a catalog to an agent) and trigger scorers (did the expected skill fire); retire the stub `EvaluationHarness` |
+| 1 | Package | [features/core/plan-scaffolding.md](features/core/plan-scaffolding.md) | Done: package created, wired into the workspace, shared version bootstrap from `velari-core`, no runtime extras yet |
+| 2 | Core (L0) | [features/core/plan.md](features/core/plan.md) | Core kernel under `core/`, built in increments. Increments 1 to 17 (done): `Harness` and `HarnessConfig`, `Candidate`, a minimal `Runner`, a minimal `Task`, a minimal `Environment`, scorers as plain functions, `Harness` as the container that chains run, score and package, `Example`, `Output`, a structured `Score`, a `Dataset`, a wired `Environment`, a `Result` summary and a skills layer (`Skill`, `SkillRegistry`, built on a new `RecordRegistry` in `velari-data`) and `TrialContext`. Of the [simulation layer](features/simulation/design.md), step 18a is built. Then: the rest of that layer, metrics, record store |
+| 3 | Evaluation (L1) | not yet detailed | `evaluation/`: agent, gateway and callable candidate adapters, scorer wrappers over `velari_evals.metrics`, LLM judge, a skill adapter (exposes a catalog to an agent) and trigger scorers (did the expected skill fire); decide the evaluator design (no `EvaluationHarness` is merged) |
 | 4 | Data science (L1) | not yet detailed | `experiment/`: `ModelDriver` candidate, partition examples, metric scorers |
 | 5 | Applied (L2) | not yet detailed | Applied harnesses, config groups under `config/harness/`, runnable examples |
 | 6 | Runtime (L3) | not yet detailed | Runtimes (extras), reporters, optional CLI; revisit the `agent-runtime` category |
-| 7 | Observability (L3) | [stage-7-observability.md](stage-7-observability.md) | `observability/`: a minimal adjusted `Event` (kind, duration, error, parent), a no-integration default (events table, JSONL and console), and Phoenix and MLflow exporters over the existing `velari-ai` connectors. Planned, nothing built |
+| 7 | Observability (L3) | [features/observability/plan.md](features/observability/plan.md) | `observability/`: a minimal adjusted `Event` (kind, duration, error, parent), a no-integration default (events table, JSONL and console), and Phoenix and MLflow exporters over the existing `velari-ai` connectors. Planned, nothing built |
 
 ## Existing code to reuse
 
@@ -127,16 +127,18 @@ Each stage is verified before the next starts. Stages 1, 2 and 7 have their own 
 | `ModelDriver` (seeded, `from_config`) and clustering, projection | `velari_ai/integrations/sklearn/{driver,clustering,projection}.py` | Experiment candidate (stage 4); `from_config` pattern (stage 2) |
 | `DataPartition`, `cross_val_scores`, `scorer_cluster` | `velari_ai/integrations/sklearn/partition.py`, `velari_evals/integrations/sklearn/metrics/scoring.py` | Experiment examples and scorers (stage 4) |
 | Eval functions | `velari_evals/metrics/{scoring,heuristics,distribution}.py` | Scorer wrappers (stage 3) |
-| Phoenix evaluators and judge | `velari_ai/integrations/arize/evaluation.py` | Optional judge scorer (stage 3) |
+| Phoenix evaluators and judge | not merged: a local draft only (see the [embedding analysis plan](../velari-ai/features/retrieval/embedding-analysis/plan.md)) | Optional judge scorer (stage 3) |
 | `TracingConnector`, `TracerLike`, `SpanLike` | `velari_ai/ai/tracing/trace.py` | Connection and config for the exporters (stage 7); the two protocols are too thin to export from |
 | Phoenix connector and OpenInference spans | `velari_ai/integrations/arize/{connection,trace}.py` | `PhoenixExporter` (stage 7) |
 | MLflow connector | `velari_ai/integrations/mlflow/connection.py` | `MlflowExporter` (stage 7) |
 | Datasets and registry | `velari_data/{datasets,registry}.py` | Example sources; `Registry` is the base of `RecordRegistry` and `SkillRegistry` (increment 16) |
-| Skill format and sample skills | `_build/agent-skills/templates/skill-name/SKILL.md`, `config/prompts/skills/` | `Skill` and `SkillRegistry` tests and the skill-trigger example (increment 16) |
+| Skill format and sample skills | `_build/agent-skills/`, `config/prompts/skills/` (local folders, not in the repository) | Reference for `Skill` and `SkillRegistry`, and the skill-trigger example (increment 16) |
 
 Gaps found (the core must supply them): a candidate abstraction, a case/dataset type, a scorer protocol, run records, aggregation, repeated trials, an isolated environment, and LLM seeding. Existing scorer signatures are inconsistent (`wordiness(expected, output)` vs `exact_match(output, expected)`; Phoenix evaluators return dicts), so stage 3 wraps them rather than changing them. `examples/ai/evals/data/01-scores.csv` (`experiment_id, variant_id, example_id, score, judge_model, seed`) is the target shape for `Result.to_frame()`.
 
 ## Final package layout
+
+This is the target. Built today: `core/` (without `results/` and `registry/`) and `simulation/core/`.
 
 Import name `velari_harness`. Subpackages have no `__init__.py`, per `dev_guides.md`.
 
@@ -148,11 +150,12 @@ packages/velari-harness/
 └── velari_harness/
     ├── __init__.py
     ├── core/            # stage 2: L0 kernel
-    │   ├── schemas/         # plain data: request/ (task, environment, case), response/ (result, record, output, score), types
+    │   ├── schemas/         # plain data: dataset, skill, request/ (environment), response/ (result, record), types
     │   ├── protocols/       # extension points: Candidate, Sandbox, Scorer
     │   ├── results/         # metrics, store; created when there is behavior
     │   ├── execution/       # HarnessConfig, limits and error policy, LocalSandbox, Runner, Harness
     │   └── registry/        # Registry, named registries, config build
+    ├── simulation/      # on top of core: worlds and episodes (core/ built)
     ├── evaluation/      # stage 3: L1
     ├── experiment/      # stage 4: L1
     ├── applied/         # stage 5: L2
@@ -184,7 +187,7 @@ Still open:
 2. ~~Sync or async~~ Resolved: sequential and synchronous in stage 2; concurrent trials arrive with the evaluation category in stage 3, async later.
 3. ~~Dataclasses or pydantic~~ Resolved: core schemas are pydantic (as in `velari_ai` schemas); `HarnessConfig` is a dataclass because it is an OmegaConf config.
 4. L0 directory name: `core/` (recommended) or `base/`.
-5. Rename or retire the stub `EvaluationHarness` in `velari_ai/integrations/arize/evaluation.py` (stage 3).
+5. The name of the evaluation harness (stage 3): no `EvaluationHarness` is merged, so nothing needs retiring.
 6. Whether `agent-runtime` is wanted, or stays a noted future category.
 7. Registering a duplicate name: raise (current plan) or replace.
 8. Define the runtimes, and add one extra per runtime that needs its own packages (stage 6).
