@@ -174,7 +174,7 @@ own; it only chains run, score and package.
 - Compiling the pattern in `setup()` repeats for every row because the Runner runs the candidate's lifecycle
   per input. It is cheap here; a costly `setup` would be a problem (listed as a gap in the architecture spec).
 - The example uses the supported path only. It does not demonstrate the known gaps listed in
-  `docs/packages/velari-harness/architecture/architecture.md`.
+  `docs/packages/velari-harness/features/core/architecture.md`.
 
 ## Not here yet
 
@@ -186,5 +186,5 @@ own; it only chains run, score and package.
 - The evaluation and data science categories and the planned core components (metrics, `TrialContext`, a registry of named
   harness components) are not implemented. Skills have their own example: see [`../skills/README.md`](../skills/README.md).
 
-See `docs/packages/velari-harness/plan/` for the plan and `docs/packages/velari-harness/glossary.md` for
+See `docs/packages/velari-harness/roadmap.md` for the plan and `docs/packages/velari-harness/glossary.md` for
 what is implemented versus planned.

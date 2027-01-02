@@ -1,6 +1,6 @@
 # Simulation architecture
 
-What is built today in `velari_harness/simulation/core/`. Parts marked **planned** are designed in [simulation.md](../../plan/simulation.md) and not built. Terms are defined in the [README](README.md#glossary-terms).
+What is built today in `velari_harness/simulation/core/`. Parts marked **planned** are designed in [design.md](design.md) and not built. Terms are defined in the [README](README.md#glossary-terms).
 
 ## Components
 

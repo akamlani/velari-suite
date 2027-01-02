@@ -12,9 +12,9 @@ Below, `langchain/` means `packages/velari-ai/velari_ai/integrations/langchain/`
 - `examples/ai/integrations/langchain/structured.py` (changed): removes one comment.
 - `tests/ai/integrations/langchain/test_nodes.py` (new): non-mapping state is rejected.
 - `packages/velari-ai/pyproject.toml`, `uv.lock` (changed): declare `langgraph` and `langsmith`.
-- `docs/packages/velari-ai/features/agent-integrations/README.md` (new): notebooks and unused files.
-- `docs/packages/velari-ai/features/retrieval-service/README.md` (changed): drops the entry for the deleted `tasks.py`.
-- `docs/packages/velari-ai/features/agent-integrations/plan.md`: this plan.
+- `docs/packages/velari-ai/features/agent/agent-integrations/README.md` (new): notebooks and unused files.
+- `docs/packages/velari-ai/features/retrieval/retrieval-service/README.md` (changed): drops the entry for the deleted `tasks.py`.
+- `docs/packages/velari-ai/features/agent/agent-integrations/plan.md`: this plan.
 
 ## Files left out
 

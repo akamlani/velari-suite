@@ -10,7 +10,7 @@
 - `examples/ai/retrieval/stf/encoding.ipynb` (moved from `examples/ai/integrations/stf/`).
 - `examples/ai/retrieval/stf/encoding_flow.ipynb` (new): token counts, text sizes and FAQ embeddings.
 - `docs/integrations/mlflow/datasets.md` (new): record of the MLflow dataset work.
-- `docs/packages/velari-ai/features/embedding-analysis/` (new): this plan, the README and the encoding and clustering guides.
+- `docs/packages/velari-ai/features/retrieval/embedding-analysis/` (new): this plan, the README and the encoding and clustering guides.
 - `docs/packages/velari-ai-evals/grader.md` (changed): drops a reference to a removed file.
 
 ## Files left out

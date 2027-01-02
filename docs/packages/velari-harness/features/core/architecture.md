@@ -1,6 +1,8 @@
 # velari-harness architecture
 
-Matches `velari_harness` as of stage 2, increment 17. Update it when an increment changes behavior. It describes the code that exists; planned components are in [../plan/](../plan/plan.md) and marked **Planned** in the [glossary](../glossary.md#component-glossary). Statements marked *verified* were checked by running the code; anything else is read from the source.
+Matches `velari_harness` as of stage 2, increment 17. Update it when an increment changes behavior. It describes the code that exists; planned components are in the [roadmap](../../roadmap.md) and marked **Planned** in the [glossary](../../glossary.md#component-glossary). Statements marked *verified* were checked by running the code; anything else is read from the source.
+
+This covers `core/` only. The simulation layer (`velari_harness/simulation/`) is built on it and has its own [architecture](../simulation/architecture.md); nothing in `core/` imports it.
 
 Audience: contributors who extend or review the harness core. Definitions of terms live in the glossary and are not repeated here.
 
@@ -54,14 +56,16 @@ graph LR
     record --> pydantic
     runner["execution/runner.py"] --> candidate
     runner --> record
-    runner --> types
+    runner --> environment
+    harness --> environment
+    result --> record
     harness --> runner
     harness --> dataset
     harness --> candidate
     harness --> record
 ```
 
-`protocols/candidate.py` imports `Event` from `schemas/response/record.py`; `runner.py` and `harness.py` import it. `harness.py` imports `runner.py`, `Task` (from `dataset.py`), `Candidate`, `TrialRecord` and `Result`; the Runner does not import `harness.py`. `schemas/dataset.py` imports only the standard library; `record.py`, `runner.py` and `harness.py` import it. `schemas/request/environment.py` imports only the standard library and nothing imports it yet. `schemas/response/result.py` imports `calc_column_stats` and `ScoreSummary` from `velari_evals` for the summary, as `config.py` imports `ConfigOmegaConf` from `velari_core`. `schemas/skill.py` imports `RecordRegistry` from `velari_data`, plus `pandas` and `yaml`; nothing in the core imports it (only the skills example does).
+`protocols/candidate.py` imports `Event` from `schemas/response/record.py`; `runner.py` and `harness.py` import it. `harness.py` imports `runner.py`, `Task` (from `dataset.py`), `Candidate`, `TrialRecord` and `Result`; the Runner does not import `harness.py`. `schemas/dataset.py` imports only the standard library; `record.py`, `runner.py` and `harness.py` import it. `schemas/request/environment.py` imports only the standard library; `runner.py` and `harness.py` import it. `schemas/response/result.py` imports `calc_column_stats` and `ScoreSummary` from `velari_evals` for the summary, as `config.py` imports `ConfigOmegaConf` from `velari_core`. `schemas/skill.py` imports `RecordRegistry` from `velari_data`, plus `pandas` and `yaml`; nothing in the core imports it (only the skills example does).
 
 `velari-ai` is declared in `pyproject.toml` but not imported by the package (*verified* by grep); `velari-ai-evals` is declared and imported (`Score`, `Failure`, `ReasonCode`, `ScoreSummary`, `calc_column_stats`); `pandas` is imported by `result.py` and `skill.py`.
 
@@ -77,7 +81,7 @@ flowchart TD
     D --> E["3. Result(name, records, duration_sec)"]
 ```
 
-A task run has no run-level status or failure. A trial that raises (in `setup`, `run` or `teardown`) is recorded as an `ERROR` outcome and the run carries on, and a scorer that raises gives `None`. Only a `BaseException` (`KeyboardInterrupt`, `SystemExit`) or a bad argument stops a run: the candidate's `teardown` still runs, then the exception propagates and no `Result` is returned. `duration_sec` is measured with `time.perf_counter()` around the three steps; there are no retries, limits or timeouts.
+A task run has no run-level status or failure. A trial that raises (in `setup`, `run` or `teardown`) is recorded as an `ERROR` outcome and the run carries on, and a scorer that raises gives a `Score` with a `failure` and no value. Only a `BaseException` (`KeyboardInterrupt`, `SystemExit`) or a bad argument stops a run: the candidate's `teardown` still runs, then the exception propagates and no `Result` is returned. `duration_sec` is measured with `time.perf_counter()` around the three steps; there are no retries, limits or timeouts.
 
 ### What holds, and how it is enforced
 
@@ -92,7 +96,7 @@ A task run has no run-level status or failure. A trial that raises (in `setup`, 
 | A trial's recorded seed is `Environment.seed_for(example.uid)` (the index for an example without a uid), the same on every run | `Runner._trial`; tests | The candidate receives it as `ctx.seed` |
 | A trial's seed is the same on every run, in any process | SHA-256 derivation; a pinned-value test | The Runner passes it to the candidate as `ctx.seed` (since increment 17) |
 | A candidate's `teardown` runs after a failed `setup` or `run`, including `BaseException` | `try/finally` in `Runner._trial`; tests | |
-| A failed trial is never scored, and a scorer that raises is `None`, never a zero | `Harness.score`; tests | |
+| A failed trial is never scored, and a scorer that raises gives a `Score` with no value, never a zero | `Harness.score`; tests | |
 
 ### Task
 
@@ -108,7 +112,7 @@ A scorer is a plain function `fn(output, reference)` returning a number (a `bool
 
 ### Harness
 
-`Harness.for_task(task, candidate, scorers=[...])` builds a harness named after the task (a `name` override wins). `run()` reads top to bottom as three steps: `Runner().run(candidate, task.examples)`, `self.score(records)`, then `Result(name, records, duration_sec)`. `Result.trials` counts the trials per status, so a run where every trial failed is visible. There is no harness-level `setup` or `teardown`: the candidate's lifecycle runs once per input inside the Runner. `score()` is public so records can be scored again. Covered by `test_harness.py`.
+`Harness.for_task(task, candidate, scorers=[...])` builds a harness named after the task (a `name` override wins). `run()` reads top to bottom as three steps: `Runner(environment).run(candidate, task.dataset)`, `self.score(records)`, then `Result(name, records, duration_sec)`. `Result.trials` counts the trials per status, so a run where every trial failed is visible. There is no harness-level `setup` or `teardown`: the candidate's lifecycle runs once per input inside the Runner. `score()` is public so records can be scored again. Covered by `test_harness.py`.
 
 ### Runner
 
@@ -138,7 +142,7 @@ Harness.for_task(task, candidate, cfg, **overrides)
        ConfigOmegaConf().resolve()                  registers the as_tuple resolver (process-wide, idempotent)
        OmegaConf.to_container(cfg, resolve=True)    {} when cfg is None
        HarnessConfig(**{**defaults, **cfg_fields, **overrides})
-  -> cls(config, task, candidate, scorers)
+  -> cls(config, task, candidate, scorers, environment)
 ```
 
 - **Precedence:** explicit overrides, then `cfg`, then defaults (the task name for `name`).
@@ -149,26 +153,26 @@ Harness.for_task(task, candidate, cfg, **overrides)
 
 ## 5. Extension
 
-The extension points are the things a harness holds, not subclasses of it: write a `Candidate` (`run(input, ctx)` is required, `setup(ctx)` and `teardown(ctx)` optional; `CallableCandidate(fn)` wraps a plain function), a scorer function, or a `Task`. The caller owns the order `setup`, `run`, `teardown` and must call `teardown` even when `run` raised; the Runner does exactly that. To add settings, define a frozen `HarnessConfig` subclass and pass an instance to the harness's constructor (`for_task` builds only a plain `HarnessConfig`). To run candidates without a harness, use `Runner().run(candidate, inputs)`.
+The extension points are the things a harness holds, not subclasses of it: write a `Candidate` (`run(input, ctx)` is required, `setup(ctx)` and `teardown(ctx)` optional; `CallableCandidate(fn)` wraps a plain function), a scorer function, or a `Task`. The caller owns the order `setup`, `run`, `teardown` and must call `teardown` even when `run` raised; the Runner does exactly that. To add settings, define a frozen `HarnessConfig` subclass and pass an instance to the harness's constructor (`for_task` builds only a plain `HarnessConfig`). To run candidates without a harness, use `Runner().run(candidate, examples)`.
 
 ## 6. Design decisions
 
 | Decision | Why | Alternative not taken | Cost |
 |---|---|---|---|
 | `Result` and `TrialRecord` each hold one shared `Outcome`, with one `Failure` | The two said the same thing twice (output or failure, plus a duration), and the reason-code rules lived only in the Runner | Nested `Outcome` classes inside each model (tried, more classes and a frozen-model workaround); `Outcome` as a base class that `Result` and `TrialRecord` subclass (tried, then composition preferred); separate copies | A trial and a run are the same shape (the setup, work, teardown block itself is still written twice, in `Harness.run()` and the Runner), so a change to one (for example a new field on `Outcome`) reaches both |
-| Failures are data: a failed trial is a record, a raising scorer is `None`; nothing is raised | Later runs repeat many trials; one failure should not abort the rest, and the outcome must be recordable | Let exceptions propagate to the caller | Callers must look at `trials` or each record's `outcome.status`: a run where every trial failed still returns its records |
+| Failures are data: a failed trial is a record, a raising scorer gives a `Score` with a `failure`; nothing is raised | Later runs repeat many trials; one failure should not abort the rest, and the outcome must be recordable | Let exceptions propagate to the caller | Callers must look at `trials` or each record's `outcome.status`: a run where every trial failed still returns its records |
 | `Harness` is the container that chains run, score and package; the `Runner` only runs | The roles were unclear: a harness base class with an `execute()` hook and a ready-made `TaskHarness` wrapped the same setup, work, teardown block the Runner wraps per trial, and scoring was hidden in the Runner. Now the harness reads top to bottom and each piece has one job | A generic extension base `Harness` with `execute()` plus a `TaskHarness` (built in increments 1 and 6, removed in increment 9); scoring inside the Runner | No hook for work that is not "candidate over task inputs"; a base class can be added back when a second kind of harness exists. A run no longer has a status of its own |
 | Dataclass config, pydantic result | The config is built from OmegaConf and extended by subclasses; the result is serialised and validated, like the `velari_ai` response schemas | One type for both | Two validation regimes: the dataclass checks `name` itself, the pydantic result validates the rest |
 | `Candidate` is a `typing.Protocol` with default `setup`/`teardown` and an abstract `run` | Any object with the three methods qualifies without subclassing (*verified* with pyright), and a subclass only has to write `run`; the base class gives the defaults | An `ABC`, as `Harness` is | Defaults are inherited only by explicit subclassing; a structural implementation must define all three methods. The default `setup` and `teardown` have an explicit `return None` body: the repo's IDE checker, `ty`, treats a Protocol method with a docstring-only (or `pass`) body as abstract, which made `CallableCandidate(...)` look like an abstract class being instantiated (pyright did not flag it) |
 | `Environment` is a frozen dataclass holding only the seed, with `seed_for` | The one condition that can be used and tested today; per-trial seeds come from SHA-256 of the base seed, key and trial, because `hash()` differs between processes and a shared global RNG would couple trials | Add limits, policies and an artifacts directory now; seed the global RNG | A thin class (only the seed is read so far); `1` and `"1"` share a seed |
-| A scorer that raises, or a failed trial, never becomes a zero: the first is `None`, the second has no scores. A scorer is a plain function, not a class or protocol | A score of 0 would be indistinguishable from a real mismatch; a plain function is the smallest thing a scorer can be | A `Scorer` class or protocol | A stateful scorer or one that needs the input has no home until a `Scorer` protocol is added |
+| A scorer that raises, or a failed trial, never becomes a zero: the first gives a `Score` with no value, the second has no scores. A scorer is a plain function, not a class or protocol | A score of 0 would be indistinguishable from a real mismatch; a plain function is the smallest thing a scorer can be | A `Scorer` class or protocol | A stateful scorer or one that needs the input has no home until a `Scorer` protocol is added |
 | `Outcome.output` is an `Output`, which a candidate may return | One structure for what a candidate produced, so usage and files have a home on the record | Unwrapping it into fields on `Outcome` | `outcome.output` is no longer the plain value; scorers still get the value because the Harness unwraps it |
 | `Score` is a structure with `metadata`, not a bare float | A float had nowhere to say why a score was given or to attach more; one shape can grow without another breaking change | A float plus parallel dictionaries for labels and notes | `record.scores[name]` is a `Score`, so the number is `.value` |
 | `Example`, `Dataset` and `Task` live together in `schemas/dataset.py` | They are the data a run is given and are used together; one file, no import from `record.py` | `Example` in `record.py` (increment 12) and `Task` in `request/task.py` | `record.py` imports `dataset.py`, so the response side depends on the data it was given |
 | An example carries its own reference, and a record keeps its example | A positional pairing of inputs and references could drift apart and needed a length check; with the example on the record, `Harness.score` needs no task and records can be scored again on their own | A parallel `references` sequence on `Task` (increment 8) | A task built from plain inputs needs `Example(...)` wrappers; `None` means no reference |
 | `Task` holds a `Dataset`, not a sequence of examples | The task is a definition that must not change between runs, and the dataset gives it uids and a fingerprint | Accepting a plain list and wrapping it (more code) | Callers build a `Dataset` first; immutability is shallow, since the input values themselves are not copied |
 | `HarnessConfig` is a frozen dataclass that checks its name at construction | A bad or changed config must not surface after the work is done; a dataclass keeps the OmegaConf and subclassing pattern | Pydantic config; only copying `name` before the hooks | A config subclass must also be a frozen dataclass; fields a subclass adds are not type-checked |
-| `Runner` is a stateless class with `run(candidate, examples)` returning `List[TrialRecord]` | A class leaves room for limits and an error policy without changing callers; it only runs, so scoring can be applied or re-applied by the harness | A plain function; returning a `Result` | An empty class for now; no aggregate, so callers read raw records |
+| `Runner` is a class with `run(candidate, examples)` returning `List[TrialRecord]` | A class leaves room for limits and an error policy without changing callers; it only runs, so scoring can be applied or re-applied by the harness | A plain function; returning a `Result` | Holds only an `Environment` and an optional working-directory root; no aggregate, so callers read raw records |
 | The candidate lifecycle runs once per input | Isolation: each trial starts from a clean `setup` and always ends with `teardown` | Run `setup` once per run | A costly `setup` (building an agent, loading a model) repeats for every input |
 | `schemas/` holds `dataset.py` (what a run is given), `request/` (`Environment`) and `response/` (what a run produces: `Result`, `TrialRecord`, `Score`) | `Example`, `Dataset` and `Task` are used together, so they share a file; `request/` keeps the one settings-like type until it has more | `Task` in `request/` (it moved out in increment 13); a flat `schemas/` | `request/` holds a single file |
 | Folders `schemas`, `protocols`, `execution`; no `definition/` | Each file sits beside what it relates to: `Environment` in `schemas/request/` (what a run is run under), `HarnessConfig` with `Harness` in `execution/`. A `definition/` folder that held the two was removed because its name did not say what it held | A folder for settings (`settings/`) | Folders exist before most of their contents |
@@ -211,7 +215,7 @@ None open. Three were found while reading the code and fixed in increment 7:
 - `Output.artifacts` are recorded, not copied; a candidate can write into `ctx.workdir`, but a temporary directory is removed when the trial ends, so files worth keeping need a `Runner(workdir=...)` root.
 - The `Result` reports no base seed, and the `Environment` has no limits, error or retry policies, fail-fast settings, artifacts directory or lazy `Experiment`.
 - Event `data` is not checked to be JSON-serializable, and every trial creates a working directory even if its candidate never uses it.
-- An `Event` is a point in time, with no duration, parent or status, so a tool call's latency or a call nested in another cannot be expressed; planned in [stage 7](../plan/stage-7-observability.md).
+- An `Event` is a point in time, with no duration, parent or status, so a tool call's latency or a call nested in another cannot be expressed; planned in [stage 7](../observability/plan.md).
 - `Task` has no preparation steps, trials or missing-score policy, and the Runner does not accept a `Task`: it takes examples (the `Harness` passes its task's dataset).
 - A score has no `Scorer` protocol, and there are no metrics or reducers beyond the mean, standard error and counts in `Result.summary` (`invalid` counts scores without a value, not failed trials). `Harness.score()` can score records again, but there is no `score=False` and no stored records to re-score; scorers receive only the output's value, not the whole `Output` or the example's input.
 - The Runner does not limit, retry, time out or run trials concurrently, and it does not seed global random state (a candidate seeds itself from `ctx.seed`).
@@ -238,7 +242,7 @@ Run with `uv run pytest tests/harness`.
 |---|---|
 | `tests/harness/test_velari_harness.py` | Package imports; `__version__`; `logger` |
 | `tests/harness/core/execution/test_config.py` | Defaults; precedence of overrides, `cfg` and defaults; resolver registration; unknown field and non-mapping `TypeError`; empty name `ValueError`; non-`str` name `TypeError`; the config is immutable |
-| `tests/harness/core/execution/test_harness.py` | Named after the task with a `name` override; trials counted per status, including every trial failing; scoring through the harness, no scores for a failed trial, a raising scorer gives `None`; `score()` on records already run; invalid scorers `ValueError`, including a example missing its reference; JSON round trip; the harness's environment reaches every record. Records in order, the per-input lifecycle and one task against two candidates are covered in `test_runner.py` and `test_task.py` |
+| `tests/harness/core/execution/test_harness.py` | Named after the task with a `name` override; trials counted per status, including every trial failing; scoring through the harness, no scores for a failed trial, a raising scorer gives a `Score` with no value; `score()` on records already run; invalid scorers `ValueError`, including a example missing its reference; JSON round trip; the harness's environment reaches every record. Records in order, the per-input lifecycle and one task against two candidates are covered in `test_runner.py` and `test_dataset.py` |
 | `tests/harness/core/schemas/response/test_result.py` | Negative duration; `trials` counts, including in the JSON, and zero counts without records; `usage` totals per key in the JSON; `summary`: mean and counts in the JSON and a round trip, the standard error, no standard error below two valid scores, no mean when every score is invalid |
 | `tests/harness/core/schemas/request/test_environment.py` | Pinned derived seeds; same arguments give the same seed; a changed seed, key or trial changes it; 32-bit range; global random state untouched; non-int seed `TypeError`; immutability |
 | `tests/harness/core/schemas/test_dataset.py` | Examples kept in order and copied into a tuple; a given uid kept, a missing one hashed from the content; empty name, no examples or duplicate uids `ValueError`; the fingerprint changes with an input, a reference or the order and is stable for identical data; `Task` name check and immutability; one task run against two candidates |
@@ -252,7 +256,7 @@ Not covered by any test: the global-RNG guarantee.
 
 ## 11. Where to look next
 
-- [Glossary](../glossary.md): definitions, and implemented versus planned.
+- [Glossary](../../glossary.md): definitions, and implemented versus planned.
 - [Environment note](environment.md): what an environment is, how the layers use it, and how it grows.
-- [Plan](../plan/plan.md) and [stage 2](../plan/stage-2-base-framework.md): what comes next and why.
-- The examples: [core](../../../../examples/ai/harness/core/README.md) and [skills](../../../../examples/ai/harness/skills/README.md).
+- [Plan](../../roadmap.md) and [stage 2](plan.md): what comes next and why.
+- The examples: [core](../../../../../examples/ai/harness/core/README.md) and [skills](../../../../../examples/ai/harness/skills/README.md).

@@ -111,6 +111,6 @@ A document-relevance grade (`DocumentRelevanceGrade`) was merged into `ContextRe
 ## Documentation
 
 - `docs/packages/velari-harness/glossary.md` (Score, Scorer, Example, ExampleView rows)
-- `docs/packages/velari-harness/reward-functions.md` (grader, verifier and scorer terminology, validation checks, `Score.value=None` for ungradeable runs)
-- `docs/packages/velari-harness/architecture/architecture.md` (record schema overview)
-- `docs/packages/velari-harness/plan/stage-2-base-framework.md` (`grader_files`, hidden references)
+- `docs/packages/velari-harness/features/simulation/reward-functions.md` (grader, verifier and scorer terminology, validation checks, `Score.value=None` for ungradeable runs)
+- `docs/packages/velari-harness/features/core/architecture.md` (record schema overview)
+- `docs/packages/velari-harness/features/core/plan.md` (`grader_files`, hidden references)

@@ -1,6 +1,6 @@
 # Simulation
 
-Runs an agent against a simulated world, one action at a time, so a scorer can check what the agent changed. See [architecture.md](architecture.md) for components and flow, [plan.md](plan.md) for the work in progress and [simulation.md](../../plan/simulation.md) for the design.
+Runs an agent against a simulated world, one action at a time, so a scorer can check what the agent changed. See [architecture.md](architecture.md) for components and flow, [plan.md](plan.md) for the work in progress and [design.md](design.md) for the design.
 
 ## Glossary Terms
 
@@ -92,7 +92,7 @@ The assumptions behind this:
 
 - Here, "simulation" means a `World` that a `Policy` acts on step by step, not a sweep of experiment runs.
 - Neither file imports `velari_harness.simulation`.
-- A runnable example of this feature is planned for `examples/ai/harness/simulation/` (step 18f in [simulation.md](../../plan/simulation.md)).
+- A runnable example of this feature is planned for `examples/ai/harness/simulation/` (step 18f in [design.md](design.md)).
 - The drafts may suit a separate experiment-design feature; that is not decided.
 
 ## Unused files

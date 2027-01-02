@@ -1,6 +1,6 @@
 # Reward functions in non-physical simulated environments
 
-A reference note for the [simulation layer](plan/simulation.md). It explains what a reward function is when the world is software (apps, databases, conversations, logs) and not physics, how it works in RL and non-RL settings, and how to design one for applied cases. It is not a build increment, and nothing in it is implemented. Terms are defined in the [glossary](glossary.md); the frameworks mentioned are in [framework-comparison.xlsx](framework-comparison.xlsx) and the [research references](plan/plan.md#research-references).
+A reference note for the [simulation layer](design.md). It explains what a reward function is when the world is software (apps, databases, conversations, logs) and not physics, how it works in RL and non-RL settings, and how to design one for applied cases. It is not a build increment, and nothing in it is implemented. Terms are defined in the [glossary](../../glossary.md); the frameworks mentioned are in [../../framework-comparison.xlsx](../../framework-comparison.xlsx) and the [research references](../../roadmap.md#research-references).
 
 The vertical examples (healthcare, finance, cybersecurity and others) are illustrative designs built from the structure of the sources, not clinical, financial or security guidance. The cybersecurity examples are defensive and run only in a fully simulated environment.
 
@@ -308,7 +308,7 @@ A reward is code that can be wrong. HUD's QA agents audit completed traces for r
 ## What this means for the harness
 
 - **The scorer is the reward function in its evaluation form.** `Score` already carries what a combined reward needs: `value`, `passed` (for a gate), `label`, `explanation` and `metadata` (for the named parts). Multiple scorers give a vector.
-- **State-based and side-effect rewards need the initial state as well as the final one.** The [simulation plan](plan/simulation.md) lists `EpisodeResult(initial_state, final_state, trajectory, termination, steps)`, so a scorer can compute a diff.
+- **State-based and side-effect rewards need the initial state as well as the final one.** The built [`run_episode`](README.md) returns `EpisodeResult(initial_observation, initial_state, final_state, trajectory, termination)`, so a scorer can compute a diff.
 - **A per-step shaped reward belongs in the world's `step`**, not in the harness, and is out of scope here.
 - **Terminated and truncated stay distinct**, so a scorer can treat "reached the goal" and "ran out of steps" differently.
 - **The reward does not change the Runner or the Harness**: it is a scorer over the episode result, as in the plan.

@@ -1,6 +1,6 @@
 # Stage 7: Observability integrations (`velari_harness/observability/`)
 
-Part of [plan.md](plan.md). Requires stage 2 up to increment 17 (`Event` and `TrialContext`, implemented; see the [build order](stage-2-base-framework.md#build-order)). It gets more useful after stage 3 (candidates that emit model and tool events) and the [simulation layer](simulation.md) (world steps as events). Status: planned, nothing built. Goal: a minimal adjusted `Event` that works with no observability tool at all, and exporters that send the same records to Arize Phoenix and MLflow Tracing.
+Part of [../../roadmap.md](../../roadmap.md). Requires stage 2 up to increment 17 (`Event` and `TrialContext`, implemented; see the [build order](../core/plan.md#build-order)). It gets more useful after stage 3 (candidates that emit model and tool events) and the [simulation layer](../simulation/design.md) (world steps as events). Status: planned, nothing built. Goal: a minimal adjusted `Event` that works with no observability tool at all, and exporters that send the same records to Arize Phoenix and MLflow Tracing.
 
 ## Why the Event needs a small adjustment
 
@@ -104,7 +104,7 @@ class BillingAgent(Candidate):
 | `approval_requested` | CHECK | `{"action": "isolate_host"}` | Incident-response agents | Gate: destructive actions needed approval |
 | `guardrail_triggered` | CHECK | `{"rule": "no_pii_in_reply"}` | Guardrail layers | Audit how often a rule fires |
 | `fallback_used` | NOTE | `{"from": "primary", "to": "backup"}` | Anything with a fallback | Detect silent degradation |
-| `world_step` | STEP | `{"action": "isolate_host", "done": false}` | The [simulation layer](simulation.md) | Replay a trajectory; trajectory scorers |
+| `world_step` | STEP | `{"action": "isolate_host", "done": false}` | The [simulation layer](../simulation/design.md) | Replay a trajectory; trajectory scorers |
 | `terminated` | NOTE | `{"reason": "max_steps"}` | The simulation layer | Tell finished from truncated episodes |
 | `fit_started`, `metric_computed` | STEP, NOTE | `{"rows": 12000}`, `{"name": "recall", "value": 0.81}` | Model drivers | Audit a fit; keep partial metrics |
 

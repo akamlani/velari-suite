@@ -31,7 +31,7 @@ what the candidate returns: skills belong to the candidate side.
 With a model instead of the keyword baseline, the catalog text goes into the model's system prompt. When the model picks a skill, the candidate
 reads `registry.get(name).instructions()` and gives it back. `list(**filters)` and `catalog_text(names=...)` limit what the model is shown (the
 catalog of all 43 of the author's skills is about 7,000 tokens), and a `skill_triggered` event through `TrialContext` (planned) would record what fired.
-The design and what was built are in [stage 2, Increment 16](../../../../docs/packages/velari-harness/plan/stage-2-base-framework.md).
+The design and what was built are in [stage 2, Increment 16](../../../../docs/packages/velari-harness/features/core/plan.md).
 
 ## Prerequisites
 
