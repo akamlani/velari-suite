@@ -1,6 +1,6 @@
 # Simulation layer (`velari_harness/simulation/`)
 
-Part of [plan.md](plan.md). Requires stage 2 up to increment 17 (`TrialContext`, implemented; see the [build order](stage-2-base-framework.md#build-order)). Status: planned, nothing built. Goal: a base layer on top of the core where a candidate acts on a simulated world instead of answering one fixed input, with worlds that are deterministic or LLM-based and that both run offline.
+Part of [plan.md](plan.md). Requires stage 2 up to increment 17 (`TrialContext`, implemented; see the [build order](stage-2-base-framework.md#build-order)). Status: step 18a built; the rest planned. Goal: a base layer on top of the core where a candidate acts on a simulated world instead of answering one fixed input, with worlds that are deterministic or LLM-based and that both run offline.
 
 ## What simulation means here
 
@@ -59,30 +59,50 @@ The base layer covers the middle: turn-based, one agent, a world the harness ste
 |---|---|---|
 | Placement | A separate `velari_harness/simulation/` package that depends on `core/` only | The core stays free of the loop and the world concept; static harnesses never use them |
 | Sequencing | Increment 17 (`TrialContext`) first, then this layer as increment 18 | A world cannot be seeded until the candidate receives its seed, and a trajectory needs events on the record |
-| First slice | A deterministic world and an LLM-played user, both runnable offline | Proves one abstraction over both kinds, and runs in CI |
+| First slice | A seeded, state-graded world (stateful archetype) and a scripted user (party archetype), both runnable offline; the LLM-played user follows | Proves one base abstraction over two archetypes, and runs in CI |
 | Scorers (assumed, not yet confirmed) | `fn(output, reference)` stays; the final world state is returned inside the output | Keeps "the scorer only scores" and the existing contract; tau² and HUD also grade from the final state (a side-effects check needs both states; see [reward functions](../reward-functions.md)) |
 | Step cap | Reaching it is a recorded termination, not a failure | The scorer decides what an unfinished episode means |
+| Layers | Three layers under `simulation/`: `core/` (the loop contract), `applied/` (helpers several archetypes share) and `archetypes/<name>/` (one kind of world each); dependencies run one way, archetypes to applied to core to `velari_harness/core/` | The base stays free of any one domain; a chat, a database and a replay can each be added without touching it |
+| Applied layer timing | Defined now, built on demand: a helper is added to `applied/` when the first archetype needs it, and moved or shared when a second does | Avoids guessing the shape of helpers that nothing uses yet; the repo extracts shared code on real reuse |
+| Names | `StepRecord` for one recorded (action, observation) pair; `Turn` is kept only in the party archetype, for a message with a role | `Turn` suggests a conversation, so the base uses a neutral word |
 
 ## Design
 
 ```
 simulation/
-├── world.py        # Step, World protocol, Policy protocol, Termination
-├── episode.py      # run_episode(): the loop, the trajectory, the events
-├── candidate.py    # SimulatedCandidate: a core Candidate that runs one episode per example
-├── users.py        # ScriptedUser (deterministic, no model); the UserModel protocol
-└── llm_user.py     # LLMUser and a gateway-backed UserModel (the only file importing velari_ai)
+├── core/                    # layer 1: the loop contract; knows nothing about users, rewards, databases or models
+│   ├── world.py             # World protocol, StepResult, Termination, Policy
+│   ├── episode.py           # StepRecord, EpisodeResult, run_episode()
+│   └── candidate.py         # SimulatedCandidate: a core Candidate that runs one episode per example
+├── applied/                 # layer 2: helpers several archetypes share, added when first needed
+└── archetypes/              # layer 3: one folder per kind of world
+    ├── stateful/            # a seeded world whose state the agent changes, graded from its final state
+    └── party/               # a simulated user or counterpart
+        ├── dialogue.py      # Turn: one message with a role
+        ├── users.py         # ScriptedUser (no model); the UserModel protocol
+        └── llm_user.py      # LLMUser and a gateway-backed UserModel (the only file importing velari_ai)
 ```
 
-- **`World`**: `reset(input, seed, workdir)` builds the world from the example's input and the trial seed and returns what the agent sees first. `step(action)` returns a `Step(observation, done, info)`. `state()` is what graders read, and `close()` always runs. A static world returns `done=True` on its first step, a conversation returns the user's reply, and a physics world would advance a tick.
-- **`Policy`**: `act(observation) -> action`. It is the thing under test, and any callable fits.
-- **`run_episode`**: reset, then act and step until `done` or `max_steps`. Each step is a `Turn(action, observation)` and is emitted as an event through `TrialContext.emit`. It returns `EpisodeResult(initial_state, final_state, trajectory, termination, steps)`; `initial_state` lets a scorer compute what the episode changed, for a side-effects check (see [reward functions](../reward-functions.md)). An exception propagates to the Runner's existing `Failure` handling.
-- **`SimulatedCandidate(make_world, make_policy, max_steps)`**: a core `Candidate` that runs one episode per example, using its trial seed and working directory, and returns an `Output` whose value is the `EpisodeResult`. `Runner` and `Harness` are unchanged. The candidate never sees `Example.reference`, so the expected end state stays hidden, as with tau² and HUD.
-- **`ScriptedUser`**: a conversation partner that follows a script (replies by turn, or by seed among scripted variants) and stops on a marker. It uses no model, so the same seed gives the same trajectory.
-- **`LLMUser`**: plays the user from a goal and an optional persona and rules (the split MLflow and Coval use), and sees only the conversation, never the tool calls (as in tau-bench). It depends on a small `UserModel` protocol (`reply(history) -> str`), so offline runs and tests inject a scripted or recorded responder. `llm_user.py` adds a `UserModel` backed by `LLMGateway.chat`. LLM output is only best-effort deterministic.
-- **Offline**: the deterministic world needs nothing. The LLM world runs offline through an injected responder, and the example has an `offline` switch (on by default) and a live mode.
+Subfolders have no `__init__.py`, and imports inside the package are relative.
 
-## Applied use on top of this layer
+| Layer | Holds | May know about | Must not mention |
+|---|---|---|---|
+| 1. `core/` | The loop contract and its records | Actions, observations, state, termination, the trial context | Users, messages, personas, rewards, databases, MCP, LLMs |
+| 2. `applied/` | Helpers several archetypes share: state snapshots and diffs, reward combiners (gate, weighted sum, capped penalty, normalization), state-based scorers, record and replay of trajectories, an agent-driven driver (a world exposed as tools), world-fidelity checks | Rewards, state comparison, drivers, recording | Any one domain |
+| 3. `archetypes/` | The simulated party, the stateful app world, and later replay, learned, sandbox, multi-party and continuous worlds | Its own domain | Other archetypes |
+
+The `applied/` list is the set of candidates the research found, not a commitment: each item is built when an archetype needs it.
+
+- **`World`** (core): `reset(input, *, seed, workdir)` builds the world from the example's input and the trial seed and returns what the agent sees first. `step(action)` returns a `StepResult(observation, terminated, info)`. `state()` returns a snapshot for graders, and `close()` always runs. A static world terminates on its first step, a conversation returns the user's reply, and a physics world would advance a tick.
+- **`Policy`** (core): a callable from observation to action. It is the thing under test.
+- **`run_episode`** (core): `run_episode(world, policy, input, ctx, max_steps)` resets, then acts and steps until `terminated` or `max_steps`. Each step is a `StepRecord(action, observation)` and is emitted as an event through `ctx.emit`. It returns `EpisodeResult(initial_observation, initial_state, final_state, trajectory, termination)`, with `num_steps` as a property; `initial_state` lets a scorer compute what the episode changed, for a side-effects check (see [reward functions](../reward-functions.md)). Reaching `max_steps` is `TRUNCATED`, not a failure, and an exception propagates after `close()` has run.
+- **`Termination`** (core): two coarse values, `TERMINATED` (the world ended the episode) and `TRUNCATED` (an outside stop cut it short). Generic code, such as `run_episode` and any scorer that only asks whether the episode finished, depends on these two alone. Finer reasons belong to the layers above (see the open question on termination types).
+- **`SimulatedCandidate(make_world, make_policy, max_steps)`** (core): a core `Candidate` that runs one episode per example, using its trial seed and working directory, and returns an `Output` whose value is the `EpisodeResult`. `Runner` and `Harness` are unchanged. The candidate never sees `Example.reference`, so the expected end state stays hidden, as with tau² and HUD.
+- **Stateful archetype**: a seeded world (for example, incident files) whose state the agent's actions change and whose `state()` a scorer reads. It is the first archetype built, because it needs no model and exercises the first `applied/` helper (a state diff).
+- **Party archetype**: `Turn(role, content)` records one message. `ScriptedUser` follows a script (replies by turn, or by seed among scripted variants) and stops on a marker; it uses no model, so the same seed gives the same trajectory. `LLMUser` plays the user from a goal and an optional persona and rules (the split MLflow and Coval use), and sees only the conversation, never the tool calls (as in tau-bench). It depends on a small `UserModel` protocol (`reply(history) -> str`), so offline runs and tests inject a scripted or recorded responder; `llm_user.py` adds a `UserModel` backed by `LLMGateway.chat`. LLM output is only best-effort deterministic, even with a fixed seed.
+- **Offline**: the stateful world and `ScriptedUser` need nothing. The LLM user runs offline through an injected responder, and the example has an `offline` switch (on by default) and a live mode.
+
+## Use cases built on top of this package
 
 Applied harnesses can sit on top of this layer. Raindrop's change-impact replay is an example: examples taken from production traces, a world built from those traces, the new agent version as the candidate, and a paired comparison with the production run as the baseline. It needs worlds built from traces, a loader from events, a baseline comparison (stage 3) and a measure of world fidelity. None of these changes this layer's interface; the loop can be driven by the harness (`run_episode`) or by the agent itself, which calls the world's tools (see the open question on who drives the loop in the [environment note](../architecture/environment.md)).
 
@@ -91,12 +111,13 @@ Applied harnesses can sit on top of this layer. Raindrop's change-impact replay 
 | Step | Adds | Status |
 |---|---|---|
 | 17 | `TrialContext`: the seed, a per-trial working directory and `emit` events on the `TrialRecord` (the prerequisite; built in [stage 2](stage-2-base-framework.md#build-order)) | Implemented |
-| 18a | `world.py` and `episode.py`, tested with a small in-test world | Planned |
-| 18b | `candidate.py`: `SimulatedCandidate` under the real `Runner` and `Harness` | Planned |
-| 18c | `users.py`: `ScriptedUser` | Planned |
-| 18d | `llm_user.py`: `LLMUser` with a scripted responder and a fake gateway | Planned |
-| 18e | The example `examples/ai/harness/simulation/`: a scripted user, a seeded incident-files world graded from its final state, and the LLM user offline, with a README | Planned |
-| 18f | Docs: glossary rows and a stage 2 section, once built | Planned |
+| 18a | `core/world.py` and `core/episode.py`: `World`, `StepResult`, `Termination`, `Policy`, `StepRecord`, `EpisodeResult`, `run_episode`, tested with a small in-test world | Implemented (steps are not yet emitted as events) |
+| 18b | `core/candidate.py`: `SimulatedCandidate` under the real `Runner` and `Harness` | Planned |
+| 18c | `archetypes/stateful/`: a seeded incident-files world graded from its final state; the first `applied/` helper (a state diff) is written here, when it is needed; decide here whether the stateful archetype needs a reason finer than `Termination` (see the open question on termination types) | Planned |
+| 18d | `archetypes/party/`: `dialogue.py` and `users.py` (`Turn`, `ScriptedUser`, `UserModel`) | Planned |
+| 18e | `archetypes/party/llm_user.py`: `LLMUser` with a scripted responder and a fake gateway | Planned |
+| 18f | The example `examples/ai/harness/simulation/`: the stateful world and the scripted user, then the LLM user offline, with a README | Planned |
+| 18g | Docs: glossary rows (World, StepRecord, Termination, the three layers, and Scenario as an informal term), a stage 2 section, and the rename sweep in the other docs (`done` to `terminated`, `DONE` and `MAX_STEPS` to `TERMINATED` and `TRUNCATED`) | Planned |
 
 ## Not in this layer
 
@@ -115,5 +136,7 @@ Repeated trials and `pass^k` reliability (`Environment.seed_for` already takes a
 - **Large states:** Archipelago snapshots a whole file tree before and after, and OpenWorld-harness submits work as Git commits. For a file-based world, `state()` could return a reference to a copy in the trial's directory instead of an in-memory value; to decide when such a world is built.
 - **Wall-clock budgets:** OpenWorld-harness paces the agent against a time budget and keeps the hard timeout above it so the final submit can finish. A time limit is an outside stop like `max_steps`, so it would be `TRUNCATED`; where its limit lives is open.
 - **Where a world runs:** verifiers offers subprocess, Docker and remote-sandbox runtimes and refuses tasks that need an image or a network policy in the local one; a world that needs isolation or services would need the same choice, which is not built here.
-- **Agent-driven worlds:** `SimulatedCandidate` covers a harness-driven loop. A candidate whose agent runs its own loop against the world's tools is an applied-layer piece, not built here.
+- **Agent-driven worlds:** `SimulatedCandidate` covers a harness-driven loop. A candidate whose agent runs its own loop against the world's tools is an `applied/` piece, not built here.
+- **Where a helper lives:** a helper that only one archetype uses stays in that archetype until a second needs it, then moves to `applied/`; the first candidate is the state diff.
+- **Termination types beyond the two:** the applied and archetype layers will want finer reasons than `TERMINATED` and `TRUNCATED`: a user who gave up or asked for a human (party), an invalid action or a goal reached (stateful), a wall-clock timeout or an exhausted budget (applied), a policy gate tripped. Python does not allow it by inheritance: an enum that already has members cannot be subclassed (`TypeError: cannot extend`). Options: (a) keep `Termination` as the coarse value and add an optional `reason: str` on `StepResult` and `EpisodeResult`, which each layer fills from its own `StrEnum` (a `StrEnum` member is a plain `str`), with every reason mapping to one coarse value so generic code still works; (b) widen `Termination` itself as archetypes appear, which couples the core to every domain; (c) carry the reason only in `StepResult.info`, which needs no change but is untyped and easy to miss. Leaning (a): it is additive, keeps the core domain-free, and lets each layer own its vocabulary. Decide at 18c, when the first archetype needs one, and note that an exception or a failed grader is not a termination: it is a trial failure, recorded elsewhere.
 - **The `velari_ai` import** in `llm_user.py` is the one coupling. If it becomes a problem, the file moves to the evaluation layer (stage 3).
