@@ -85,6 +85,8 @@ def run_episode(world: World, policy: Policy, input: Any, ctx: TrialContext, max
     Examples:
         A rebooking agent that searches once, then rebooks the seat it was shown:
 
+        >>> from pathlib import Path
+        >>> from velari_harness.simulation.core.world import StepResult
         >>> class RebookingDesk(World):
         ...     def reset(self, input: Any, *, seed: int, workdir: Path) -> Any:
         ...         self._flight = None
@@ -110,18 +112,14 @@ def run_episode(world: World, policy: Policy, input: Any, ctx: TrialContext, max
     try:
         # Build the world for this example and trial; what it returns is all the agent knows before it acts.
         observation = world.reset(input, seed=ctx.seed, workdir=ctx.workdir)
-        # `observation` is overwritten on every step, so keep the starting point separately.
         initial_observation = observation
-        # A snapshot by the `World` contract: a scorer compares it with the final state to see what the episode changed.
         initial_state = world.state()
         trajectory: List[StepRecord] = []
         termination = Termination.TRUNCATED
         for _ in range(max_steps):
-            # One step: the policy acts on the latest observation, then the world reacts.
             action = policy(observation)
             step = world.step(action)
             trajectory.append(StepRecord(action=action, observation=step.observation))
-            # The world's reply becomes the agent's next input.
             observation = step.observation
             if step.terminated:
                 termination = Termination.TERMINATED
@@ -129,7 +127,6 @@ def run_episode(world: World, policy: Policy, input: Any, ctx: TrialContext, max
         return EpisodeResult(
             initial_observation=initial_observation,
             initial_state=initial_state,
-            # Taken after the last step, so it reflects everything the agent changed.
             final_state=world.state(),
             trajectory=tuple(trajectory),
             termination=termination,
